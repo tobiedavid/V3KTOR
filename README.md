@@ -65,3 +65,7 @@ When you ship a deliberate cache-busting deploy, bump `CACHE_VERSION` in `sw.js`
 ## Icon
 
 The icon is a **V3** logomark in the brand's gold-on-dark gradient. The maskable variant has extra inner padding so Android's various icon-mask shapes (circle, squircle, rounded square) won't crop the letters.
+
+## Licence and data
+
+The code is AGPL-3.0-or-later (see `LICENSE`). The word values and norms built into the app are not: they come from published lexical norms, each under its own terms. The NRC VAD Lexicon values are for research and non-commercial use, and commercial use needs written permission from NRC. Before you redistribute, re-host or sell a build, read [DATA-SOURCES.md](DATA-SOURCES.md).
