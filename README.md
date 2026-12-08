@@ -2,6 +2,20 @@
 
 Turns V3KTOR into an installable Progressive Web App: home-screen icon, fullscreen launch, offline support, persistent storage, Export/Import baseline.
 
+## Moved to v3ktor.org (December 2026)
+
+The instrument is now used at **https://v3ktor.org/v3ktor/**, beside the other tools of the V3KTOR Project. v3ktor.org builds its copy from the app files in this repository (`v3ktor_eng.html`, `v3ktor_fr.html`, the manifests, the icons and the fonts), so this repository stays the source, and the Zenodo records still point here.
+
+**v3ktor.app only redirects:**
+
+- `index.html` and `404.html` send every address to https://v3ktor.org/ (with `?lang=fr` for French).
+- `v3ktor_eng.html` and `v3ktor_fr.html` each carry one line at the top that does the same when the page is opened on v3ktor.app, and nothing anywhere else.
+- `sw.js` removes the old offline copy and itself, so installed copies get the redirect too.
+
+Sessions saved in a browser on v3ktor.app stay in that browser's storage for v3ktor.app; they are not carried to v3ktor.org. The domain has to stay registered and pointed here for the redirect (and for mail to hello@v3ktor.app).
+
+The sections below describe the app files as they were served on v3ktor.app; they still describe the files, not the site.
+
 ## Deployment
 
 Upload these files to the **repo root** (same level as the existing `index.html`, `v3ktor_eng.html`, `v3ktor_fr.html`). GitHub Pages will serve them under `https://v3ktor.app/`.
