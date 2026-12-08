@@ -94,4 +94,10 @@ The icon is a **V3** logomark in the brand's gold-on-dark gradient. The maskable
 
 ## Licence and data
 
-The code is AGPL-3.0-or-later (see `LICENSE`). The word values and norms built into the app are not: they come from published lexical norms, each under its own terms. The NRC VAD Lexicon values are for research and non-commercial use, and commercial use needs written permission from NRC. Before you redistribute, re-host or sell a build, read [DATA-SOURCES.md](DATA-SOURCES.md).
+The code is AGPL-3.0-or-later (see `LICENSE`). Since December 2026 it carries the same two extra terms as the other V3KTOR Project apps, which section 7 of the AGPL allows (the full wording is at the top of each app file):
+
+- Every copy and changed version keeps this line, word for word, in its credits and settings screens: "Made by Tobie and Claude. Free version at v3ktor.org/v3ktor." In French: "Fait par Tobie et Claude. Version gratuite sur v3ktor.org/v3ktor."
+- A changed version can't be presented as the original V3KTOR, and it has to say who changed it and when, next to that line: "Changed by [name] on [date]. Not checked by the original authors."
+
+Releases published before that (including the Zenodo deposits of May 2026) were under the AGPL without these terms, and stay so.
+ The word values and norms built into the app are not: they come from published lexical norms, each under its own terms. The NRC VAD Lexicon values are for research and non-commercial use, and commercial use needs written permission from NRC. Before you redistribute, re-host or sell a build, read [DATA-SOURCES.md](DATA-SOURCES.md).
