@@ -56,6 +56,18 @@ Inside the app: **Menu → Settings → Data → Export** writes `v3ktor-baselin
 
 The PWA covers ~99% of cases. Export is the user-controlled escape hatch for the rest.
 
+## Beside the body (v3ktor.org only)
+
+On v3ktor.org the instrument is served from the same site as The Patch, so both share the browser's storage. The Patch keeps a short summary of each day there under `v3k.days.v1` (sleep, caffeine, drinks, crashes, the energy rating). With **READ MY DAYS FROM THE PATCH** on in settings (off by default; offered once in the log when those days are found), the instrument:
+
+- shows each session's day in the log, on the results screen and in COPY FOR AI;
+- splits the baseline by it (after a short night against other nights; heavy caffeine; 3+ drinks the day before; a crash that day), once there are 4 sessions on each side;
+- carries the block in ASK AN AI.
+
+It only reads `v3k.days.v1`. It never changes which words are served, any score, any load class or any baseline figure. The few fields it uses are copied under `tc_body_v1` (The Patch drops days after 90), so they travel in the JSON backup; turning it off erases that copy. On v3ktor.app there is no shared storage, so the switch finds nothing and nothing changes.
+
+The checks for this live in the v3ktor.org repository (`tests/v3ktor/body.test.js`), which can run against this one: `V3K_ROOT=<this checkout> node tests/v3ktor/body.test.js`.
+
 ## Updating the app
 
 Service worker uses **network-first** for HTML pages — users get the latest version every time they're online, no stale-version traps. Offline opens serve the last cached version.
