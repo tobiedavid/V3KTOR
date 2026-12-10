@@ -82,6 +82,23 @@ It only reads `v3k.days.v1`. It never changes which words are served, any score,
 
 The checks for this live in the v3ktor.org repository (`tests/v3ktor/body.test.js`), which can run against this one: `V3K_ROOT=<this checkout> node tests/v3ktor/body.test.js`.
 
+## Sharing the sessions (v3ktor.org only, since 1.3)
+
+Off until the person turns it on, in settings: **SHARE MY SESSIONS ON THIS PHONE**. On, every time the sessions are saved, imported, restored or cleared, the instrument writes a summary of the last 180 days to its own browser key, `v3k.slot.v3ktor.v1` (French: `v3k.slot.v3ktor.fr.v1`), where the other v3ktor.org tools on the same phone can read it. Off, or with local storage switched off, the key is removed. The key is not under `tc_`, so a JSON backup neither carries nor restores it, and importing a backup keeps this phone's own choice to share or not. Turning it on late loses nothing: the summary is rebuilt from the saved sessions.
+
+```
+{ v:1, app:'v3ktor', lang, ver, t, tz, clusters,
+  sessions: [ { t, n, yes, no, cfl, load, decl, mood, state:{v,a,d,e}, ev:[…], complete, mode, med,
+                usual:{n, held}, expect:{n, yes, known, exp}, cl:{cluster:[shown, yes], …} }, … ] }
+```
+
+- `usual` and `expect` look only at earlier sessions, so a session is never measured against itself. `usual.held` counts answers that went the word's majority way so far, among words met at least twice before with no tie. `expect.exp` is the number of yes the session's words would get from their own earlier share of yes (a word never met counts at the person's overall share so far), left `null` until half the words have a history. Misread answers are left out of both.
+- `med` is the median answer time in milliseconds. `load`, `decl`, `mood`, `state` and `ev` come from the check-in.
+- `cl`, counts per cluster, is written only when the second switch, **ALSO SHARE WORD CLUSTERS**, is on.
+- Never in it: a word, an answer to a word, the note, or the baseline lists. The summary holds no text but a few fixed codes.
+
+`tests/v3ktor/share.test.js` in the v3ktor.org repository recounts every session and checks that no other text is in it (`V3K_ROOT=<this checkout> node tests/v3ktor/share.test.js`).
+
 ## Updating the app
 
 Service worker uses **network-first** for HTML pages — users get the latest version every time they're online, no stale-version traps. Offline opens serve the last cached version.
