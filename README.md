@@ -25,6 +25,8 @@ Import replaces what the instrument holds. For someone who has also done session
 - word notes are joined by word: v3ktor.org's note stands unless it is empty, and the misread flags of both are kept;
 - every other key is v3ktor.org's where it has one, else the one saved here.
 
+So that people find it, the four redirects (`index.html`, `404.html`, and the line at the top of the two app files) go to `export.html?auto` when this browser holds sessions for v3ktor.app, and straight to v3ktor.org when it does not. That also covers a copy installed on an iPhone's home screen, whose storage Safari cannot reach. After saving a file, "don't stop here again" (the key `v3kdoor.done`, the only one the page writes) lets the redirect pass; opened by its own address, the page always shows. The line in the app files names only `tc_` keys, which v3ktor.org's copy test asks of every key those files name.
+
 Tested from v3ktor.org: `node tests/v3ktor/door.test.js <this checkout>` (68 checks, in a real browser, through the instrument's own Import and Export).
 
 The sections below describe the app files as they were served on v3ktor.app; they still describe the files, not the site.
