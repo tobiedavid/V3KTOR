@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<!--
+V3KTOR — Mapping the Self
+Copyright (C) 2026 Tobie David <hello@v3ktor.app>
+SPDX-License-Identifier: AGPL-3.0-or-later
+
+v3ktor.app has moved to v3ktor.org. A browser keeps each address's storage apart, so sessions saved here cannot be read
+from v3ktor.org. This page is the way across: it reads the instrument's own keys (the ones that start with tc_) from this
+browser's storage for v3ktor.app and saves them as a backup file, in the format the instrument's IMPORT reads.
+
+Import replaces what the instrument holds. For someone who has also done sessions on v3ktor.org, the page can take a backup
+exported there and give back one file with both sets: sessions joined by their time stamp (ts), the way the instrument's own
+RESTORE CLEARED LOG joins them.
+
+It never writes or removes a tc_ key, and it sends nothing anywhere. The one key it writes is v3kdoor.done, which only stops
+the redirect from pausing here again.
+-->
+<html lang="en-CA" class="l-en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#050508">
+<meta name="robots" content="noindex">
+<title>V3KTOR · your sessions from v3ktor.app</title>
+<link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png">
+<script>
+/* Sent here by the redirect (?auto) after already saying "don't stop here again": carry on to v3ktor.org.
+   Opened by its own address, the page always shows. */
+(function(){var q=location.search,d=false;try{d=localStorage.getItem('v3kdoor.done')==='1';}catch(e){}
+  if(d&&/[?&]auto\b/.test(q)){var fr=/[?&]lang=fr\b/.test(q)||/^fr\b/i.test(navigator.language||'');location.replace('https://v3ktor.org/'+(fr?'?lang=fr':''));}})();
+</script>
+<style>
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:#050508;color:#e8e8e0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:17px;line-height:1.55}
+main{max-width:36rem;margin:0 auto;padding:20px 20px 56px}
+.l-en .fr,.l-fr .en{display:none!important}
+[hidden]{display:none!important}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:0 0 22px}
+.brand{font-weight:700;letter-spacing:.08em;color:#d4a017;text-decoration:none}
+.lang{display:flex;gap:4px}
+.lang button{min-width:48px;min-height:44px;background:transparent;color:#e8e8e0;border:1px solid rgba(232,232,224,.35);border-radius:6px;font:inherit;font-size:15px;cursor:pointer}
+.lang button[aria-pressed="true"]{border-color:#d4a017;color:#d4a017}
+h1{font-size:1.5rem;line-height:1.25;margin:0 0 14px}
+h2{font-size:1.1rem;margin:30px 0 8px}
+p{margin:0 0 14px}
+ol{margin:0 0 14px;padding-left:1.3em}
+li{margin:0 0 6px}
+a{color:#d4a017}
+.small{font-size:15px;color:rgba(232,232,224,.82)}
+.found{border:1px solid rgba(212,160,23,.55);border-radius:8px;padding:14px 16px;margin:18px 0}
+.found p:last-child{margin-bottom:0}
+.btn{display:block;width:100%;min-height:50px;margin:0 0 10px;padding:12px 16px;border-radius:8px;border:1px solid #d4a017;background:#d4a017;color:#050508;font:inherit;font-weight:700;cursor:pointer;text-align:center}
+.btn.ghost{background:transparent;color:#d4a017}
+.btn:focus-visible,.lang button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.box{border:1px solid rgba(232,232,224,.3);border-radius:8px;padding:14px 16px;margin:22px 0}
+.box h2{margin-top:0}
+input[type=file]{display:block;width:100%;margin:6px 0 12px;font:inherit;font-size:15px;color:#e8e8e0}
+.msg{min-height:1.4em;margin:8px 0 14px;color:#f0c75e}
+.msg.bad{color:#ff9d8a}
+.msg:empty{min-height:0;margin:0}
+.end{margin-top:34px;padding-top:18px;border-top:1px solid rgba(232,232,224,.2)}
+</style>
+</head>
+<body>
+<main>
+  <div class="top">
+    <a class="brand" href="https://v3ktor.org/">V3KTOR</a>
+    <div class="lang" role="group" aria-label="Language / Langue">
+      <button type="button" data-l="en" lang="en" aria-pressed="true">EN</button>
+      <button type="button" data-l="fr" lang="fr" aria-pressed="false">FR</button>
+    </div>
+  </div>
+
+  <h1><span class="en">Your sessions from v3ktor.app</span><span class="fr">Vos sessions de v3ktor.app</span></h1>
+  <p><span class="en">V3KTOR moved to v3ktor.org in December 2026. Sessions done at this address are still in this browser, but v3ktor.org can’t see them: a browser keeps each address’s data apart. This page saves them to a file you can bring across.</span><span class="fr">V3KTOR a déménagé à v3ktor.org en décembre 2026. Les sessions faites à cette adresse sont toujours dans ce navigateur, mais v3ktor.org ne peut pas les voir&nbsp;: un navigateur garde les données de chaque adresse à part. Cette page les enregistre dans un fichier que vous pouvez apporter là-bas.</span></p>
+
+  <noscript><p class="msg bad">This page needs JavaScript to read the sessions. / Cette page a besoin de JavaScript pour lire les sessions.</p></noscript>
+
+  <!-- nothing saved here -->
+  <section id="none" hidden>
+    <div class="found"><p><span class="en">No V3KTOR sessions are saved in this browser for v3ktor.app.</span><span class="fr">Aucune session V3KTOR n’est enregistrée dans ce navigateur pour v3ktor.app.</span></p></div>
+  </section>
+
+  <!-- sessions found -->
+  <section id="some" hidden>
+    <div class="found">
+      <p><strong><span class="en">Found in this browser</span><span class="fr">Trouvé dans ce navigateur</span></strong></p>
+      <p id="foundEn" hidden></p>
+      <p id="foundFr" hidden></p>
+      <p id="foundBak" class="small" hidden></p>
+    </div>
+
+    <h2><span class="en">1. Save the file</span><span class="fr">1. Enregistrer le fichier</span></h2>
+    <button type="button" class="btn" id="saveOld"><span class="en">Save my sessions</span><span class="fr">Enregistrer mes sessions</span></button>
+    <button type="button" class="btn ghost" id="shareOld" hidden><span class="en">Share it instead</span><span class="fr">Le partager plutôt</span></button>
+    <p class="small" id="shareHint" hidden><span class="en">If saving does nothing, which can happen in a copy opened from the home screen, use Share and pick “Save to Files”.</span><span class="fr">Si l’enregistrement ne fait rien, ce qui peut arriver dans une copie ouverte à partir de l’écran d’accueil, utilisez Partager et choisissez «&nbsp;Enregistrer dans Fichiers&nbsp;».</span></p>
+    <p class="msg" id="msgOld" role="status" aria-live="polite"></p>
+    <p class="small"><span class="en">Nothing is sent anywhere, and nothing here is erased: the sessions also stay in this browser.</span><span class="fr">Rien n’est envoyé nulle part, et rien n’est effacé ici&nbsp;: les sessions restent aussi dans ce navigateur.</span></p>
+
+    <h2><span class="en">2. Bring it in on v3ktor.org</span><span class="fr">2. L’importer sur v3ktor.org</span></h2>
+    <p><span class="en">Open <a href="https://v3ktor.org/v3ktor/app/">the instrument on v3ktor.org</a>, then SETTINGS, DATA, IMPORT, and choose the file.</span><span class="fr">Ouvrez <a href="https://v3ktor.org/v3ktor/fr/app/">l’instrument sur v3ktor.org</a>, puis RÉGLAGES, DONNÉES, IMPORTER, et choisissez le fichier.</span></p>
+
+    <div class="box">
+      <h2><span class="en">Already did sessions on v3ktor.org?</span><span class="fr">Vous avez déjà fait des sessions sur v3ktor.org?</span></h2>
+      <p><span class="en">Import replaces what the instrument there holds. To keep both, make one file first:</span><span class="fr">L’import remplace ce que l’instrument contient là-bas. Pour garder les deux, faites d’abord un seul fichier&nbsp;:</span></p>
+      <ol>
+        <li><span class="en">On v3ktor.org, in the instrument: SETTINGS, DATA, EXPORT.</span><span class="fr">Sur v3ktor.org, dans l’instrument&nbsp;: RÉGLAGES, DONNÉES, EXPORTER.</span></li>
+        <li><label for="orgFile"><span class="en">Choose that file here:</span><span class="fr">Choisissez ce fichier ici&nbsp;:</span></label>
+          <input type="file" id="orgFile" accept=".json,application/json"></li>
+        <li><span class="en">Save the combined file, and import that one on v3ktor.org.</span><span class="fr">Enregistrez le fichier combiné, et importez celui-là sur v3ktor.org.</span></li>
+      </ol>
+      <p class="msg" id="msgMix" role="status" aria-live="polite"></p>
+      <button type="button" class="btn" id="saveMix" hidden><span class="en">Save the combined file</span><span class="fr">Enregistrer le fichier combiné</span></button>
+      <button type="button" class="btn ghost" id="shareMix" hidden><span class="en">Share it instead</span><span class="fr">Le partager plutôt</span></button>
+    </div>
+  </section>
+
+  <div class="end">
+    <p class="small"><span class="en">This page only finds sessions saved in this browser, on this device. If you used V3KTOR in another browser or on another phone, open this page there. On an iPhone, a copy added to the home screen keeps its own sessions: open V3KTOR from that icon.</span><span class="fr">Cette page ne trouve que les sessions enregistrées dans ce navigateur, sur cet appareil. Si vous avez utilisé V3KTOR dans un autre navigateur ou sur un autre téléphone, ouvrez cette page là-bas. Sur un iPhone, une copie ajoutée à l’écran d’accueil garde ses propres sessions&nbsp;: ouvrez V3KTOR à partir de cette icône.</span></p>
+    <p><a id="goOrg" href="https://v3ktor.org/"><span class="en">Continue to v3ktor.org</span><span class="fr">Continuer vers v3ktor.org</span></a></p>
+    <button type="button" class="btn ghost" id="doneBtn" hidden><span class="en">I have my file: don’t stop here again</span><span class="fr">J’ai mon fichier&nbsp;: ne plus s’arrêter ici</span></button>
+    <p class="small"><span class="en">A question, or something that looks wrong: <a href="mailto:hello@v3ktor.app">hello@v3ktor.app</a>.</span><span class="fr">Une question, ou quelque chose qui semble faux&nbsp;: <a href="mailto:hello@v3ktor.app">hello@v3ktor.app</a>.</span></p>
+  </div>
+</main>
+
+<script>
+(function(){
+'use strict';
+var SESSION_KEYS=['tc_en_v3','tc_fr_v3'];   /* the instrument's saved sessions: the English copy's, the French copy's */
+var NOTES_KEY='tc_wordnotes_v1';            /* word notes and misread flags, by word: one entry for both copies */
+var DONE_KEY='v3kdoor.done';
+var $=function(id){return document.getElementById(id);};
+var own=function(o,k){return Object.prototype.hasOwnProperty.call(o,k);};
+var q=location.search;
+var lang=/[?&]lang=fr\b/.test(q)?'fr':/[?&]lang=en\b/.test(q)?'en':(/^fr\b/i.test(navigator.language||'')?'fr':'en');
+
+var T={
+ en:{ title:'V3KTOR · your sessions from v3ktor.app',
+  found:function(n,name,a,b){return n+' '+name+' session'+(n===1?'':'s')+(a?(a===b?', on '+a:', from '+a+' to '+b):'')+'.';},
+  enName:'English', frName:'French',
+  bak:function(n){return 'Cleared log: '+n+' session'+(n===1?'':'s')+', which RESTORE CLEARED LOG can still bring back. The file carries '+(n===1?'it':'them')+' too.';},
+  saved:function(f){return 'Saved as '+f+'. Check your downloads.';},
+  failed:'The file could not be saved here. Try Share, or open this page in Chrome or Safari.',
+  notJson:'That file isn’t readable. Choose the file that EXPORT saved on v3ktor.org.',
+  notV3k:'That isn’t a V3KTOR export. Choose the file that EXPORT saved on v3ktor.org.',
+  mix:function(en,fr,here,org,both){return 'Combined: '+en+' English and '+fr+' French session'+(fr===1?'':'s')+'. '+here+' from here, '+org+' from v3ktor.org'+(both?', '+both+' found in both and kept once':'')+'.';} },
+ fr:{ title:'V3KTOR · vos sessions de v3ktor.app',
+  found:function(n,name,a,b){return n+' session'+(n===1?'':'s')+' en '+name+(a?(a===b?', le '+a:', du '+a+' au '+b):'')+'.';},
+  enName:'anglais', frName:'français',
+  bak:function(n){return 'Journal effacé\u00a0: '+n+' session'+(n===1?'':'s')+', que RESTAURER LE JOURNAL EFFACÉ peut encore ramener. Le fichier '+(n===1?'la':'les')+' contient aussi.';},
+  saved:function(f){return 'Enregistré sous '+f+'. Regardez dans vos téléchargements.';},
+  failed:'Le fichier n’a pas pu être enregistré ici. Essayez Partager, ou ouvrez cette page dans Chrome ou Safari.',
+  notJson:'Ce fichier est illisible. Choisissez le fichier qu’EXPORTER a enregistré sur v3ktor.org.',
+  notV3k:'Ce n’est pas un export V3KTOR. Choisissez le fichier qu’EXPORTER a enregistré sur v3ktor.org.',
+  mix:function(en,fr,here,org,both){return 'Combiné : '+en+' session'+(en===1?'':'s')+' en anglais et '+fr+' en français. '+here+' d’ici, '+org+' de v3ktor.org'+(both?', '+both+' trouvée'+(both===1?'':'s')+' dans les deux et gardée'+(both===1?'':'s')+' une fois':'')+'.';} }
+};
+
+/* ---- reading: only keys that start with tc_, the same rule as the instrument's own export ---- */
+function readHere(){var out={};try{for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(k&&k.indexOf('tc_')===0){var v=localStorage.getItem(k);if(typeof v==='string')out[k]=v;}}}catch(e){}return out;}
+function list(s){if(typeof s!=='string')return[];try{var a=JSON.parse(s);return Array.isArray(a)?a:[];}catch(e){return[];}}
+function obj(s){if(typeof s!=='string')return{};try{var o=JSON.parse(s);return o&&typeof o==='object'&&!Array.isArray(o)?o:{};}catch(e){return{};}}
+function hasTs(s){return !!s&&typeof s==='object'&&typeof s.ts==='number';}
+function day(ts){var d=new Date(ts);if(isNaN(d))return'';var p=function(n){return String(n).padStart(2,'0');};return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate());}
+function span(a){var t=a.filter(hasTs).map(function(s){return s.ts;});if(!t.length)return['',''];return[day(Math.min.apply(null,t)),day(Math.max.apply(null,t))];}
+
+/* ---- joining two sets ----
+   Sessions: every session of the v3ktor.org file, then every session from here whose time stamp is not already there; newest
+   first, as the instrument stores them. Nothing is cut: how many it keeps is the instrument's rule, and it says so in its menu.
+   Word notes: by word; where both have the word, v3ktor.org's note stands unless it is empty, and the misread flags are joined.
+   Every other key: v3ktor.org's where it has one (its settings are the current ones), else the one from here. */
+function joinSessions(orgStr,hereStr){
+  var a=list(orgStr),b=list(hereStr),seen={},both=0,out=a.slice();
+  a.forEach(function(s){if(hasTs(s))seen[s.ts]=1;});
+  b.forEach(function(s){if(hasTs(s)&&seen[s.ts]===1){both++;return;}out.push(s);});
+  out.sort(function(x,y){return (hasTs(y)?y.ts:0)-(hasTs(x)?x.ts:0);});
+  return{list:out,both:both,org:a.length,here:b.length};
+}
+function joinNotes(orgStr,hereStr){
+  var a=obj(orgStr),b=obj(hereStr),out={},w;
+  for(w in b)if(own(b,w))out[w]=b[w];
+  for(w in a)if(own(a,w)){
+    var x=a[w],y=b[w];
+    if(!own(b,w)||!x||typeof x!=='object'||!y||typeof y!=='object'){out[w]=x;continue;}
+    var o={},k;for(k in y)if(own(y,k))o[k]=y[k];for(k in x)if(own(x,k))o[k]=x[k];
+    if(!x.note&&y.note)o.note=y.note;
+    var m=(Array.isArray(x.misread)?x.misread:[]).slice();(Array.isArray(y.misread)?y.misread:[]).forEach(function(t){if(m.indexOf(t)<0)m.push(t);});
+    if(m.length)o.misread=m;
+    out[w]=o;
+  }
+  return out;
+}
+function combine(here,org){
+  var out={},k,stats={en:0,fr:0,here:0,org:0,both:0};
+  for(k in here)if(own(here,k)&&typeof here[k]==='string')out[k]=here[k];
+  for(k in org)if(own(org,k)&&k.indexOf('tc_')===0&&typeof org[k]==='string')out[k]=org[k];
+  SESSION_KEYS.forEach(function(key,i){
+    var j=joinSessions(org[key],here[key]);
+    if(j.list.length)out[key]=JSON.stringify(j.list);
+    stats[i===0?'en':'fr']=j.list.length;stats.here+=j.here-j.both;stats.org+=j.org;stats.both+=j.both;
+  });
+  if(typeof here[NOTES_KEY]==='string'&&typeof org[NOTES_KEY]==='string')out[NOTES_KEY]=JSON.stringify(joinNotes(org[NOTES_KEY],here[NOTES_KEY]));
+  return{keys:out,stats:stats};
+}
+
+/* ---- the file: what the instrument's IMPORT asks for is app:'V3KTOR' and keys ---- */
+function backup(keys,combined){
+  return JSON.stringify({app:'V3KTOR',schema:2,lang:lang,exported_at:new Date().toISOString(),
+    source:combined?'v3ktor.app/export.html, combined with a v3ktor.org export':'v3ktor.app/export.html',keys:keys},null,2);
+}
+function fileFor(text,name){try{if(typeof File!=='function'||!navigator.canShare)return null;var f=new File([text],name,{type:'application/json'});return navigator.canShare({files:[f]})?f:null;}catch(e){return null;}}
+function save(text,name,msg){
+  try{var url=URL.createObjectURL(new Blob([text],{type:'application/json'}));var a=document.createElement('a');a.href=url;a.download=name;a.setAttribute('download',name);
+    document.body.appendChild(a);a.click();setTimeout(function(){try{a.remove();}catch(e){}URL.revokeObjectURL(url);},1500);
+    say(msg,T[lang].saved(name),false);offerDone();
+  }catch(e){say(msg,T[lang].failed,true);}
+}
+function share(text,name,msg){var f=fileFor(text,name);if(!f){save(text,name,msg);return;}
+  navigator.share({files:[f],title:name}).then(function(){offerDone();}).catch(function(err){if(err&&err.name==='AbortError')return;save(text,name,msg);});}
+function say(el,text,bad){el.textContent=text;el.className='msg'+(bad?' bad':'');}
+
+/* ---- the page ---- */
+var here=readHere();
+var en=list(here[SESSION_KEYS[0]]),fr=list(here[SESSION_KEYS[1]]);
+var bak=list(here[SESSION_KEYS[0]+'_bak']).length+list(here[SESSION_KEYS[1]+'_bak']).length;
+var any=en.length+fr.length+bak>0;
+var mixed=null;   /* the combined keys, once a v3ktor.org file has been chosen */
+var auto=/[?&]auto\b/.test(q);
+var stamp=day(Date.now());
+var NAME_OLD='v3ktor-app-sessions-'+stamp+'.json',NAME_MIX='v3ktor-combined-'+stamp+'.json';
+
+function offerDone(){if(auto)$('doneBtn').hidden=false;}
+function draw(){
+  var t=T[lang];
+  document.documentElement.className='l-'+lang;document.documentElement.lang=lang==='fr'?'fr-CA':'en-CA';document.title=t.title;
+  [].forEach.call(document.querySelectorAll('.lang button'),function(b){b.setAttribute('aria-pressed',String(b.getAttribute('data-l')===lang));});
+  $('goOrg').href='https://v3ktor.org/'+(lang==='fr'?'?lang=fr':'');
+  $('none').hidden=any;$('some').hidden=!any;
+  if(!any)return;
+  var se=span(en),sf=span(fr);
+  $('foundEn').hidden=!en.length;if(en.length)$('foundEn').textContent=t.found(en.length,t.enName,se[0],se[1]);
+  $('foundFr').hidden=!fr.length;if(fr.length)$('foundFr').textContent=t.found(fr.length,t.frName,sf[0],sf[1]);
+  $('foundBak').hidden=!bak;if(bak)$('foundBak').textContent=t.bak(bak);
+  var canShare=!!fileFor('{}','x.json');
+  $('shareOld').hidden=!canShare;$('shareHint').hidden=!canShare;
+  $('saveMix').hidden=!mixed;$('shareMix').hidden=!mixed||!canShare;
+  if(mixed)say($('msgMix'),t.mix(mixed.stats.en,mixed.stats.fr,mixed.stats.here,mixed.stats.org,mixed.stats.both),false);
+}
+[].forEach.call(document.querySelectorAll('.lang button'),function(b){b.addEventListener('click',function(){lang=b.getAttribute('data-l');say($('msgOld'),'',false);if(!mixed)say($('msgMix'),'',false);draw();});});
+$('saveOld').addEventListener('click',function(){save(backup(here,false),NAME_OLD,$('msgOld'));});
+$('shareOld').addEventListener('click',function(){share(backup(here,false),NAME_OLD,$('msgOld'));});
+$('saveMix').addEventListener('click',function(){if(mixed)save(backup(mixed.keys,true),NAME_MIX,$('msgMix'));});
+$('shareMix').addEventListener('click',function(){if(mixed)share(backup(mixed.keys,true),NAME_MIX,$('msgMix'));});
+$('orgFile').addEventListener('change',function(ev){
+  var f=ev.target.files&&ev.target.files[0];if(!f)return;
+  var r=new FileReader();
+  r.onload=function(){
+    var p;mixed=null;
+    try{p=JSON.parse(r.result);}catch(e){draw();say($('msgMix'),T[lang].notJson,true);return;}
+    if(!p||p.app!=='V3KTOR'||!p.keys||typeof p.keys!=='object'||Array.isArray(p.keys)){draw();say($('msgMix'),T[lang].notV3k,true);return;}
+    mixed=combine(here,p.keys);draw();
+  };
+  r.onerror=function(){mixed=null;draw();say($('msgMix'),T[lang].notJson,true);};
+  r.readAsText(f);
+});
+$('doneBtn').addEventListener('click',function(){try{localStorage.setItem(DONE_KEY,'1');}catch(e){}location.href=$('goOrg').href;});
+draw();
+
+/* for the test: the joining rules, with no page around them */
+window.v3kDoor={combine:combine,joinSessions:joinSessions,joinNotes:joinNotes,readHere:readHere};
+})();
+</script>
+</body>
+</html>

@@ -48,8 +48,9 @@ licence, Creative Commons Attribution-ShareAlike 4.0. See DATA-SOURCES.md.
 <head>
 <meta charset="UTF-8">
 <!-- v3ktor.app has moved: the instrument now lives on v3ktor.org with the other tools. On v3ktor.app this page sends the visitor
-     there; anywhere else (v3ktor.org builds its copy from this file) the line does nothing. -->
-<script>if(/(^|\.)v3ktor\.app$/.test(location.hostname))location.replace('https://v3ktor.org/?lang=fr');</script>
+     there, or, when this browser still holds sessions saved at v3ktor.app, to export.html, which saves them to a file first.
+     Anywhere else (v3ktor.org builds its copy from this file) the line does nothing. -->
+<script>(function(){if(/(^|\.)v3ktor\.app$/.test(location.hostname)){var s=false;try{s=(localStorage.getItem('tc_en_v3')||'').length>2||(localStorage.getItem('tc_fr_v3')||'').length>2;}catch(e){}location.replace(s?'/export.html?auto&lang=fr':'https://v3ktor.org/?lang=fr');}})();</script>
 <meta name="viewport" id="vp-meta" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="theme-color" content="#050508">
 <title>V3KTOR · Cartographier le Soi</title>
