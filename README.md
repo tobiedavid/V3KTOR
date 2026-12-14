@@ -11,8 +11,21 @@ The instrument is now used at **https://v3ktor.org/v3ktor/**, beside the other t
 - `index.html` and `404.html` send every address to https://v3ktor.org/ (with `?lang=fr` for French).
 - `v3ktor_eng.html` and `v3ktor_fr.html` each carry one line at the top that does the same when the page is opened on v3ktor.app, and nothing anywhere else.
 - `sw.js` removes the old offline copy and itself, so installed copies get the redirect too.
+- `export.html` is the one page that stays: the way across for sessions saved here (below).
 
-Sessions saved in a browser on v3ktor.app stay in that browser's storage for v3ktor.app; they are not carried to v3ktor.org. The domain has to stay registered and pointed here for the redirect (and for mail to hello@v3ktor.app).
+Sessions saved in a browser on v3ktor.app stay in that browser's storage for v3ktor.app. A browser keeps each address's storage apart, so v3ktor.org cannot read them, and nothing carries them over by itself. The domain has to stay registered and pointed here for the redirect, for `export.html`, and for mail to hello@v3ktor.app.
+
+### Bringing sessions across: `export.html`
+
+`https://v3ktor.app/export.html` reads the instrument's own keys (`tc_*`) from the browser's storage for v3ktor.app and saves them as a backup file in the format **Settings → Data → Import** reads (`app: "V3KTOR"`, `keys`). It shows how many English and French sessions it found and their first and last day. It writes and removes no `tc_*` key, and sends nothing anywhere.
+
+Import replaces what the instrument holds. For someone who has also done sessions on v3ktor.org, the page takes a backup exported there and gives back one file with both:
+
+- sessions are joined by their time stamp (`ts`), newest first, the way RESTORE CLEARED LOG joins them; one found in both is kept once, as v3ktor.org has it; nothing is cut;
+- word notes are joined by word: v3ktor.org's note stands unless it is empty, and the misread flags of both are kept;
+- every other key is v3ktor.org's where it has one, else the one saved here.
+
+Tested from v3ktor.org: `node tests/v3ktor/door.test.js <this checkout>` (68 checks, in a real browser, through the instrument's own Import and Export).
 
 The sections below describe the app files as they were served on v3ktor.app; they still describe the files, not the site.
 
