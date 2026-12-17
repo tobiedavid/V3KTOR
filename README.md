@@ -10,6 +10,8 @@ Turns V3KTOR into an installable Progressive Web App: home-screen icon, fullscre
 
 The instrument is now used at **https://v3ktor.org/v3ktor/**, beside the other tools of the V3KTOR Project. v3ktor.org builds its copy from the app files in this repository (`v3ktor_eng.html`, `v3ktor_fr.html`, the manifests, the icons and the fonts), so this repository stays the source, and the Zenodo records still point here.
 
+The question behind the project, on a short page Claude wrote: [What are we?](https://claude.ai/artifact/CafxnzuqWq1DNUNhZ1ZQ3x)
+
 **v3ktor.app only redirects:**
 
 - `index.html` and `404.html` send every address to https://v3ktor.org/ (with `?lang=fr` for French).
