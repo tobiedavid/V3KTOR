@@ -948,7 +948,7 @@ const ADJ={relational:['grief','alone','transcendence','primal','play','fairness
 const DARK_CATS=new Set(['grief','alone','dark','power_dark']);
 const LIGHT_CATS=new Set(['transcendence','light','power_light']);
 const PIVOT_PREFS={grief:['ember','still','here'],alone:['witness','here','still'],dark:['ember','nevertheless','despite'],power_dark:['despite','holding','still'],primal:['ember','despite','here']};
-const engine={byCluster:{},earnedWords:new Set(),shown:new Set(),injectedWords:new Set(),reason:{},servedByCategory:{},queue:[],priority:[],sinceInjected:0,ansCount:0,yesCount:0,probesFired:0,pivotsFired:0,heavyYes:false,pivotAnswered:false,rts:[],initialPool:[],initialIdx:0,clusterSignal:{},darkStreak:0,lightStreak:0,pivotOffered:false,pivotWord:null,pivotResponse:null,activeCluster:null,shownCount:0,total:60};
+const engine={byCluster:{},earnedWords:new Set(),shown:new Set(),injectedWords:new Set(),reason:{},servedByCategory:{},queue:[],priority:[],sinceInjected:0,ansCount:0,yesCount:0,probesFired:0,pivotsFired:0,heavyYes:false,pivotAnswered:false,rts:[],initialPool:[],initialIdx:0,clusterSignal:{},darkStreak:0,lightStreak:0,pivotOffered:false,pivotWord:null,pivotResponse:null,activeCluster:null,shownCount:0,total:60,readyAt:{},recent:new Set(),lastProbeAt:-1e9};
 function shuffle(a){const b=[...a];for(let i=b.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[b[i],b[j]]=[b[j],b[i]];}return b;}
 function stratifiedShuffle(pool,total){const cats={};pool.forEach(w=>{if(!cats[w[4]])cats[w[4]]=[];cats[w[4]].push(w);});Object.keys(cats).forEach(k=>cats[k]=shuffle(cats[k]));const keys=Object.keys(cats),idx={};keys.forEach(k=>idx[k]=0);const result=[];let g=0;while(result.length<total&&g<total*3){g++;for(const k of keys){if(result.length>=total)break;if(idx[k]<cats[k].length)result.push(cats[k][idx[k]++]);}}return shuffle(result.slice(0,total));}
 // ---- Cold pool selection -----------------------------------------------------------------------------------
@@ -1067,12 +1067,12 @@ function buildColdPool(pool,total){
   }
   return shuffle(result.slice(0,want));
 }
-function initEngine(total){Object.assign(engine,{byCluster:{},earnedWords:new Set(),shown:new Set(),injectedWords:new Set(),reason:{},servedByCategory:{},queue:[],priority:[],sinceInjected:0,ansCount:0,yesCount:0,probesFired:0,pivotsFired:0,heavyYes:false,pivotAnswered:false,rts:[],initialPool:[],initialIdx:0,clusterSignal:{},darkStreak:0,lightStreak:0,pivotOffered:false,pivotWord:null,pivotResponse:null,activeCluster:null,shownCount:0,total});POOL_CLEAN.forEach(w=>{if(!engine.byCluster[w[4]])engine.byCluster[w[4]]=[];engine.byCluster[w[4]].push(w);});Object.keys(engine.byCluster).forEach(k=>engine.byCluster[k]=shuffle(engine.byCluster[k]));engine.initialPool=buildColdPool(POOL_CLEAN,Math.min(total,POOL_CLEAN.length));}
-function fromCluster(cat,n){const inQ=new Set(engine.queue.concat(engine.priority).map(w=>w[0]));return(engine.byCluster[cat]||[]).filter(w=>!engine.shown.has(w[0])&&!inQ.has(w[0])).slice(0,n);}
+function initEngine(total){Object.assign(engine,{byCluster:{},earnedWords:new Set(),shown:new Set(),injectedWords:new Set(),reason:{},servedByCategory:{},queue:[],priority:[],sinceInjected:0,ansCount:0,yesCount:0,probesFired:0,pivotsFired:0,heavyYes:false,pivotAnswered:false,rts:[],initialPool:[],initialIdx:0,clusterSignal:{},darkStreak:0,lightStreak:0,pivotOffered:false,pivotWord:null,pivotResponse:null,activeCluster:null,shownCount:0,total,readyAt:{},recent:new Set(),lastProbeAt:-1e9});if(!CFG.pressure){try{const h=exposureHistory();Object.keys(h).forEach(k=>{if(h[k].recent)engine.recent.add(k);});}catch(e){}}POOL_CLEAN.forEach(w=>{if(!engine.byCluster[w[4]])engine.byCluster[w[4]]=[];engine.byCluster[w[4]].push(w);});Object.keys(engine.byCluster).forEach(k=>engine.byCluster[k]=shuffle(engine.byCluster[k]));engine.initialPool=buildColdPool(POOL_CLEAN,Math.min(total,POOL_CLEAN.length));}
+function fromCluster(cat,n){const inQ=new Set(engine.queue.concat(engine.priority).map(w=>w[0]));return(engine.byCluster[cat]||[]).filter(w=>!engine.shown.has(w[0])&&!inQ.has(w[0])&&!engine.recent.has(w[0])).slice(0,n);} // never a word met earlier in this sitting (the cold pool's rule)
 // Why a word was served: c = cold (stratified pool) · q = pulled from a cluster after a fast answer · a = adjacent cluster pull
 // · l = dark probe after a light streak · v = pivot after a dark streak · f = follow-up to an affirmed pivot. Stored per response.
-function pushInjected(reason,...ws){ws.forEach(w=>{if(w){engine.injectedWords.add(w[0]);engine.reason[w[0]]=reason||'q';engine.queue.push(w);}});}
-function unshiftInjected(w,reason){if(w){engine.injectedWords.add(w[0]);engine.reason[w[0]]=reason||'v';engine.priority.push(w);}}
+function pushInjected(reason,...ws){ws.forEach(w=>{if(w){engine.injectedWords.add(w[0]);engine.readyAt[w[0]]=engine.shownCount+_gap();engine.reason[w[0]]=reason||'q';engine.queue.push(w);}});}
+function unshiftInjected(w,reason){if(w){engine.injectedWords.add(w[0]);engine.readyAt[w[0]]=engine.shownCount+_gap();engine.reason[w[0]]=reason||'v';engine.priority.push(w);}}
 const INJECT_GAP=3; // cold words that must separate an injected word from the answer that triggered it
 // PRESSURE MODE reproduces the first engine's behaviour on the current words and timing: no spacing, a fixed and generous
 // fast trigger, bigger pulls, a 60% queue cap, pivots that can repeat and that pull more pivots when affirmed fast.
@@ -1081,7 +1081,8 @@ const PRESSURE={gap:0,trigger:0.55,pull:3,adj:2,cap:0.60,lightStreak:3,pivotRepe
 function _gap(){return CFG.pressure?PRESSURE.gap:INJECT_GAP;}
 function _serve(w,inj){engine.shown.add(w[0]);if(inj)engine.earnedWords.add(w[0]);engine.shownCount++;engine.servedByCategory[w[4]]=(engine.servedByCategory[w[4]]||0)+1;engine.sinceInjected=inj?0:engine.sinceInjected+1;return w;}
 function _nextCold(){while(engine.initialIdx<engine.initialPool.length){const w=engine.initialPool[engine.initialIdx++];if(!engine.shown.has(w[0]))return w;}return null;}
-function _nextQueued(q){while(q.length>0){const w=q.shift();if(!engine.shown.has(w[0]))return w;}return null;}
+// A queued word is served only once INJECT_GAP words have followed the answer that queued it (readyAt); force = the cold pool is spent.
+function _nextQueued(q,force){for(let i=0;i<q.length;i++){const w=q[i];if(engine.shown.has(w[0])){q.splice(i--,1);continue;}if(force||(engine.readyAt[w[0]]||0)<=engine.shownCount){q.splice(i,1);return w;}}return null;}
 function getNextWord(){
   if(engine.shownCount>=engine.total)return null;
   // Priority (pivots, streak probes) obeys the same spacing as the queue in standard mode; pressure mode serves it at once.
@@ -1089,7 +1090,7 @@ function getNextWord(){
   if(engine.sinceInjected>=_gap()||engine.initialIdx>=engine.initialPool.length){w=_nextQueued(engine.priority);if(w)return _serve(w,true);}
   if(engine.sinceInjected>=_gap()||engine.initialIdx>=engine.initialPool.length){w=_nextQueued(engine.queue);if(w)return _serve(w,true);}
   w=_nextCold();if(w)return _serve(w,false);
-  w=_nextQueued(engine.queue);if(w)return _serve(w,true);
+  w=_nextQueued(engine.priority,true)||_nextQueued(engine.queue,true);if(w)return _serve(w,true);
   return null;
 }
 function onResponse(word,dir,rt){
@@ -1110,7 +1111,7 @@ function onResponse(word,dir,rt){
   const wt=rt<veryFastT?2.5:rt<mediumT?1.5:0.8;
   engine.clusterSignal[cat]=(engine.clusterSignal[cat]||0)+sign*wt;
   engine.ansCount=(engine.ansCount||0)+1;if(sign>0)engine.yesCount=(engine.yesCount||0)+1;
-  if(sign<0){engine.darkStreak++;engine.lightStreak=0;}else{engine.lightStreak++;engine.darkStreak=Math.max(0,engine.darkStreak-1);}
+  if(sign<0){engine.darkStreak++;engine.lightStreak=0;}else{engine.lightStreak++;engine.darkStreak=P?Math.max(0,engine.darkStreak-1):0;} // standard mode: refusals in a row, as the disclosure says
   // Pivot words only enter via the dark-streak rule; a fast answer to one never pulls more of them.
   if(rt<adaptiveT&&engine.queue.length<maxQueueSize&&(cat!=='pivot'||P)){
     engine.activeCluster=cat;
@@ -1123,19 +1124,19 @@ function onResponse(word,dir,rt){
     const adjCat=adj.length?[...adj].sort((a,b)=>score(a)-score(b))[0]:null;
     if(adjCat)pushInjected('a',...fromCluster(adjCat,P?PRESSURE.adj:1));
   }
-  if(engine.darkStreak>=3&&(!engine.pivotOffered||(P&&PRESSURE.pivotRepeat))){engine.pivotOffered=true;if(P)engine.darkStreak=0;const prefs=PIVOT_PREFS[cat]||['ember'];let pivot=null;for(const pw of prefs){if(!engine.shown.has(pw)){pivot=POOL_CLEAN.find(p=>p[0]===pw);break;}}if(!pivot)pivot=fromCluster('pivot',1)[0];if(pivot){engine.pivotWord=pivot[0];engine.pivotsFired=(engine.pivotsFired||0)+1;unshiftInjected(pivot,'v');}}
+  if(engine.darkStreak>=3&&(!engine.pivotOffered||(P&&PRESSURE.pivotRepeat))){engine.pivotOffered=true;if(P)engine.darkStreak=0;const prefs=PIVOT_PREFS[cat]||['ember'];let pivot=null;for(const pw of prefs){if(!engine.shown.has(pw)&&!engine.recent.has(pw)){pivot=POOL_CLEAN.find(p=>p[0]===pw);break;}}if(!pivot)pivot=fromCluster('pivot',1)[0];if(pivot){engine.pivotWord=pivot[0];engine.pivotsFired=(engine.pivotsFired||0)+1;unshiftInjected(pivot,'v');}}
   // Probe threshold rises for a heavy yes-leaner (else the probe fires every fifth word) and probes are capped per session,
   // so the engine's diet never dominates the sequence.
   const yesRate=engine.rts.length>=20?engine.yesCount/Math.max(1,engine.ansCount):0;
   if(yesRate>0.75)engine.heavyYes=true;
   const streakNeed=P?PRESSURE.lightStreak:(engine.heavyYes?6:4);
   const probeCap=Math.max(2,Math.ceil((engine.total||60)/20));
-  if(engine.lightStreak>=streakNeed&&(engine.probesFired||0)<probeCap){
+  if(engine.lightStreak>=streakNeed&&(engine.probesFired||0)<probeCap&&(P||engine.shownCount-engine.lastProbeAt>=20)){
     const darkCats=['grief','alone','dark','primal'].sort((a,b)=>(engine.servedByCategory[a]||0)-(engine.servedByCategory[b]||0));
     let injected=false;
     for(const c of darkCats){
       const dw=fromCluster(c,1)[0];
-      if(dw){unshiftInjected(dw,'l');engine.probesFired=(engine.probesFired||0)+1;injected=true;break;}
+      if(dw){unshiftInjected(dw,'l');engine.probesFired=(engine.probesFired||0)+1;engine.lastProbeAt=engine.shownCount;injected=true;break;}
     }
     if(injected)engine.lightStreak=0;
   }
@@ -2121,7 +2122,7 @@ function startRT(){
 // The countdown bar is a CSS transition, so clearing the timers does not stop it: without this it kept draining after a tap,
 // through the flash and the gap before the next word, as if the tap had not landed. Freeze it where it is on an answer or a pause.
 function stopRTBar(){try{const bar=document.getElementById('rtb');if(!bar)return;const w=getComputedStyle(bar).width;bar.style.transition='none';bar.style.width=w;}catch(e){}}
-function rec(dir,queued,t0){if(_motor.active){_motorRec(dir,t0);return;}if(blocked){if(dir&&currentWord&&_awaiting&&!_paused)_queuedTap=dir;_lastInput=null;return;}if(!currentWord||!_awaiting)return;blocked=true;_awaiting=false;clearInterval(rtTimer);stopRTBar();if(timeoutPending){clearTimeout(timeoutPending);timeoutPending=null;}if(dir)vibe();const maxRt=getMaxRT();const rt=Math.max(0,Math.round((t0!=null?t0:nowMs())-window._wt)),w=currentWord;const pb=_postBreak;_postBreak=false;const inp=dir?(_lastInput||{type:'tap',hold:null}):{type:null,hold:null};_lastInput=null;responses.push({word:w[0],valence:w[1],arousal:w[2],dominance:w[3],direction:dir,rt:dir?rt:maxRt,conflict:isConflict(dir,w),timeout:!dir,injected:engine.earnedWords.has(w[0]),queued:!!queued,postBreak:pb,idx:engine.shownCount,input:inp.type,hold:inp.hold});onResponse(w[0],dir,(dir&&!queued)?rt:maxRt);const el=document.getElementById('w');if(dir==='neg'){el.classList.add('fn');document.getElementById('lh').style.background='#111120';}else if(dir==='pos'){el.classList.add('fp');document.getElementById('rh').style.background='#e8e8e0';}else el.classList.add('ft');setTimeout(()=>{el.classList.remove('fn','fp','ft');applyContrast(CFG.ct);if(!_testActive)return;const cnt=engine.shownCount;if(cnt>0&&cnt%BATCH===0&&cnt<engine.total)doBreak(()=>renderWord());else renderWord();},dir?350:320);}
+function rec(dir,queued,t0){if(_motor.active){_motorRec(dir,t0);return;}if(blocked){if(dir&&currentWord&&_awaiting&&!_paused)_queuedTap=dir;_lastInput=null;return;}if(!currentWord||!_awaiting)return;blocked=true;_awaiting=false;clearInterval(rtTimer);stopRTBar();if(timeoutPending){clearTimeout(timeoutPending);timeoutPending=null;}if(dir)vibe();const maxRt=getMaxRT();const rt=Math.max(0,Math.round((t0!=null?t0:nowMs())-window._wt)),w=currentWord;const pb=_postBreak;_postBreak=false;const inp=dir?(_lastInput||{type:'tap',hold:null}):{type:null,hold:null};_lastInput=null;responses.push({word:w[0],valence:w[1],arousal:w[2],dominance:w[3],direction:dir,rt:dir?rt:maxRt,conflict:isConflict(dir,w),timeout:!dir,injected:engine.earnedWords.has(w[0]),queued:!!queued,postBreak:pb,idx:engine.shownCount,input:inp.type,hold:inp.hold});onResponse(w[0],dir,(dir&&!queued&&engine.shownCount>WARMUP_WORDS&&!pb)?rt:maxRt);const el=document.getElementById('w');if(dir==='neg'){el.classList.add('fn');document.getElementById('lh').style.background='#111120';}else if(dir==='pos'){el.classList.add('fp');document.getElementById('rh').style.background='#e8e8e0';}else el.classList.add('ft');setTimeout(()=>{el.classList.remove('fn','fp','ft');applyContrast(CFG.ct);if(!_testActive)return;const cnt=engine.shownCount;if(cnt>0&&cnt%BATCH===0&&cnt<engine.total)doBreak(()=>renderWord());else renderWord();},dir?350:320);}
 let _queuedTap=null;
 let _tx=0,_ty=0,_tDown=0,_touchHandled=false,_lastTouchEnd=-1e9,_userIsTouching=false;
 let _lastInput=null; // {type:'tap'|'mouse'|'key', hold:ms} for the response being recorded
