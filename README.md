@@ -120,6 +120,14 @@ Off until the person turns it on, in settings: **SHARE MY SESSIONS ON THIS PHONE
 
 `tests/v3ktor/share.test.js` in the v3ktor.org repository recounts every session and checks that no other text is in it (`V3K_ROOT=<this checkout> node tests/v3ktor/share.test.js`).
 
+## The check-in after the session (1.4.0)
+
+On by default, off in settings (**CHECK-IN AFTER EACH SESSION**). When a session is saved, a short screen comes before the results: six lines from rough to good (body today; money, home, people, respect and meaning these days), hours slept last night in five bands (under 4, 4 to 6, 6 to 7, 7 to 8, 8 or more; a band includes its lower number), and **SOMETHING HAPPENED** (job called off, a fight, a move, hurt or sick, good news, other with a few words), each with its own date, today or earlier. Every line reads "not set" until touched, shows no number and no marker from last time, and can be left as it is. **SKIP** and Escape close it.
+
+It sits after the words so it can't colour the session, and before the results so the results can't colour it. It is kept apart from the sessions, under its own key (`tc_ci_en_v1`, French `tc_ci_fr_v1`), one record per saved session: added when the session is saved, its answers filled once at DONE or SKIP, never rewritten; deleting a session deletes its record. The engine, the baseline, the load classes, the shared summary and the text for an AI never read it, and nothing in the app scores it. `tests/checkin.test.js` holds the engine, the saved session record, the shared summary and the load classes byte for byte to 1.3.4.
+
+The CSV export adds, at the end of each row: `session_start` (when the word part was launched), `tz_offset_min` (local time minus UTC, in minutes, at the session's end), `ci_version`, `ci_shown`, `ci_skipped` (empty when the screen was closed without DONE or SKIP), `ci_at`, `ci_ms_after_session`, `ci_duration_ms`, `ci_body` … `ci_meaning` (0 to 1000, rough to good; empty when not set or skipped), `ci_sleep_band` (0 to 4), `ci_raw` (every line as `row:value:touches:ms to first touch`, kept on SKIP too) and `ci_events` (`type:date:logged at (ms):note`, separated by `|`). Sessions without a check-in leave these empty. CSV import reads them back, and `app_version` and `pool_hash` too, without replacing a record already there. The JSON backup carries the key like every other `tc_` key.
+
 ## Updating the app
 
 Service worker uses **network-first** for HTML pages — users get the latest version every time they're online, no stale-version traps. Offline opens serve the last cached version.
