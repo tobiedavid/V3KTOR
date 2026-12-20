@@ -1155,7 +1155,7 @@ function scoreResponse(r,targetDir){
 function isConflict(dir,w){if(!dir)return false;return (dir==='pos'&&w[1]<0.35)||(dir==='neg'&&w[1]>0.65);}
 const SK='tc_settings_v3';
 // Build identity. Every export carries this line so a session can always be traced to the build and pool that made it.
-const APP_VERSION='1.3.3';const BUILD_DATE='2026-12-16';const LEXICON_ID='Warriner 2013';const FREQ_ID='SUBTLEX-US';
+const APP_VERSION='1.3.4';const BUILD_DATE='2026-12-20';const LEXICON_ID='Warriner 2013';const FREQ_ID='SUBTLEX-US';
 const DOI_METHOD='10.5281/zenodo.20277360',DOI_FORMAT='10.5281/zenodo.20277659',DOI_SOFTWARE='10.5281/zenodo.20277820';
 let _POOL_HASH=null;
 function poolHash(){if(_POOL_HASH)return _POOL_HASH;let h=2166136261;const str=POOL.map(w=>w[0]+':'+w[1]+':'+w[2]+':'+w[3]+':'+w[4]).join('|');for(let i=0;i<str.length;i++){h^=str.charCodeAt(i);h=Math.imul(h,16777619)>>>0;}_POOL_HASH=h.toString(16).padStart(8,'0');return _POOL_HASH;}
@@ -2580,7 +2580,10 @@ function buildSessionData(R){
     // rec=5: hold timed on the event clock at both ends; each thumb's release recorded on the arrows; a word is marked
     // engine-served only if the queue actually served it (before, a queued word met cold first was also marked).
     // rec=6: which way the declared state sat from the usual at check-in (offDecl, offDist) is saved, not re-judged later.
-    rec:6,
+    // rec=7: engine-served words come at least INJECT_GAP words after the answer that earned them, never repeat a word met
+    // earlier in the sitting, dark probes are twenty words apart, the pivot follows refusals in a row, and warm-up answers
+    // count for direction only. Engine counts (eng_injected, eng_probes) are not comparable with rec<=6 sessions.
+    rec:7,
     app:APP_VERSION, pool:poolHash(),
     // Full per-response record: [word, 1=affirmed/0=rejected, rt_ms, 1=engine-served, reason (engine-served only: q/a/l/v/f)]
     // Lets the baseline compute exposure (times shown) and direction flips, which top-N lists cannot.
