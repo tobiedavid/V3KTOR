@@ -37,7 +37,7 @@ const CHANGED = {
   openPause: '1.6.0: the pause screen opening is logged', doBreak: '1.6.0: a break\'s start and end are logged',
   _motorRec: '1.6.0: each thumb-check arrow keeps its clock and where the press landed; presses between arrows are logged',
   _mouseRec: '1.6.0: a mouse press keeps where it landed',
-  rawEvents: 'new (1.6.0)', _rawXY: 'new (1.6.0)', _rawAt: 'new (1.6.0)', _rawStray: 'new (1.6.0)', _rawMark: 'new (1.6.0)', _rawEnd: 'new (1.6.0)',
+  rawEvents: 'new (1.6.0)', _rawXY: 'new (1.6.0)', _rawXYs: 'new (1.6.0)', _rawAt: 'new (1.6.0)', _rawStray: 'new (1.6.0)', _rawMark: 'new (1.6.0)', _rawEnd: 'new (1.6.0)',
 };
 // 1.3.4 (V3KTOR PR #20) and 1.4.0 (V3KTOR PR #21), as merged.
 const FROZEN = {
@@ -74,8 +74,8 @@ function load(file) {
   const pre = 'var localStorage=__ls,CFG={ci:true,privacy:true},document={getElementById:()=>null,querySelectorAll:()=>[]};function saveCFG(){}function esc(s){return String(s);}' +
     'function misreadSet(){return new Set();}function loadWordNotes(){return{};}function saveWordNotes(){}var MOTOR_TRIALS=8;' +
     'var responses=[],_rawT0=0,_rawWall=0,_rawDrops=[],_rawEv=[],_rawVp="",_motor={trials:[]},_testActive=true,_paused=false,__now=0,engine={shownCount:0,earnedWords:new Set(),reason:{}};' +
-    'var innerWidth=400,innerHeight=800;function nowMs(){return __now;}';
-  const post = '\nreturn {rawLog,_rawDrop,rawEvents,_rawStray,_rawMark,_rawEnd,_rawXY,_sessionsToCSV,_csvToSessions,_csvParseLine,set:o=>{if("responses" in o)responses=o.responses;if("engine" in o)engine=o.engine;if("t0" in o){_rawT0=o.t0;_rawWall=o.wall;}if("drops" in o)_rawDrops=o.drops;if("ev" in o)_rawEv=o.ev;if("vp" in o)_rawVp=o.vp;if("motor" in o)_motor=o.motor;if("now" in o)__now=o.now;if("paused" in o)_paused=o.paused;if("active" in o)_testActive=o.active;}};';
+    'var innerWidth=400,innerHeight=800,__rz=[];function nowMs(){return __now;}function addEventListener(t,h){if(t==="resize")__rz.push(h);}';
+  const post = '\nreturn {rawLog,_rawDrop,rawEvents,_rawStray,_rawMark,_rawEnd,_rawXY,_sessionsToCSV,_csvToSessions,_csvParseLine,set:o=>{if("responses" in o)responses=o.responses;if("engine" in o)engine=o.engine;if("t0" in o){_rawT0=o.t0;_rawWall=o.wall;}if("drops" in o)_rawDrops=o.drops;if("ev" in o)_rawEv=o.ev;if("vp" in o)_rawVp=o.vp;if("motor" in o)_motor=o.motor;if("now" in o)__now=o.now;if("paused" in o)_paused=o.paused;if("active" in o)_testActive=o.active;if("resize" in o){innerWidth=o.resize[0];innerHeight=o.resize[1];__rz.forEach(h=>h());}}};';
   const ls = storage();
   const api = new Function('__ls', pre + ci + '\n' + raw + '\n' + lines.slice(c, d).join('\n') + post)(ls);
   return { html, lines, F, raw, ci, api };
@@ -105,14 +105,14 @@ for (const file of Object.keys(FROZEN)) {
   // where the log's raw values are taken
   ok(F.rec.includes('hold:inp.hold,on:Math.round(window._wt-_rawT0),xy:_rawXY(inp)}'), T + 'each answer keeps its hold, its clock and where it landed');
   ok(F.rec.includes("if(blocked){const _q=!!(dir&&currentWord&&_awaiting&&!_paused);if(_q)_queuedTap=dir;if(dir)_rawStray(_q?'q':'b',t0,_lastInput);_lastInput=null;return;}if(!currentWord||!_awaiting){if(dir)_rawStray('i',t0,_lastInput);return;}"), T + 'presses that answer nothing are logged, then dropped as before');
-  ok(F._motorRec.includes("if(blocked||!_awaiting||!currentWord){if(dir)_rawStray('m',t0,_lastInput);return;}") && F._motorRec.includes('hold,on:Math.round(window._wt-_rawT0),xy:_xy});'), T + 'thumb check logged');
+  ok(F._motorRec.includes("if(blocked||!_awaiting||!currentWord){if(dir)_rawStray('m',t0,_lastInput);return;}") && F._motorRec.includes('hold,on:Math.round(window._wt-_rawT0),xy:_xy,r0:_rawT0});'), T + 'thumb check logged');
   ok(F.openPause.includes("return;_rawMark('P');") && F.resumeTest.startsWith("function resumeTest(){_rawEnd('P','r');") && F.pauseToResults.startsWith("function pauseToResults(){_rawEnd('P','e');"), T + 'pause screen logged');
   ok(F._mouseRec.includes("_lastInput={type:'mouse',hold:null,x:e.clientX,y:e.clientY};"), T + 'mouse position kept');
   ok(F.doBreak.includes("_rawMark('B');") && F.doBreak.includes("_rawEnd('B');\n    _postBreak=true;"), T + 'breaks logged');
-  ok(lines.filter(l => l.includes("_lastInput={type:'tap',hold:Math.round(_evTime(e)-_tDown),x:_tx,y:_ty};")).length === 1 && lines.filter(l => l.includes("if(absDx>=40&&absDx>absDy*1.2){_rawStray('w',_tDown,{type:'swipe',x:_tx,y:_ty});return;}")).length === 1, T + 'touch position kept; swipe logged, still not an answer');
+  ok(lines.filter(l => l.includes("_lastInput={type:'tap',hold:Math.round(_evTime(e)-_tDown),x:_tx,y:_ty,lx:x1,ly:y1};")).length === 1 && lines.filter(l => l.includes("if(absDx>=40&&absDx>absDy*1.2){_rawStray('w',_tDown,{type:'swipe',x:_tx,y:_ty,lx:x1,ly:y1});return;}")).length === 1, T + 'touch position kept; swipe logged, still not an answer');
   ok(F.showResults.includes('_lastSessionData=buildSessionData(R);try{_lastSessionData.raw=rawLog();}catch(e){}'), T + 'log attached after the record is built');
   ok(F.resumeTest.includes('_pausedDrops++;if(!_motor.active)_rawDrop(currentWord[0],window._wt);') && F.renderWord.includes('_rawDrop(currentWord[0],null)'), T + 'pause drops logged, never the thumb-check arrow');
-  ok(F.pauseToResults.startsWith("function pauseToResults(){_rawEnd('P','e');if(_awaiting&&currentWord&&!_motor.active)_rawDrop(currentWord[0],window._wt);"), T + 'ending early from the pause logs the word on screen');
+  ok(F.pauseToResults.startsWith("function pauseToResults(){_rawEnd('P','e');_rawEnd('B');if(_awaiting&&currentWord&&!_motor.active)_rawDrop(currentWord[0],window._wt);"), T + 'ending early from the pause logs the word on screen');
   ok(F.saveSession.includes('attempt<=2*s.length;'), T + 'storage full: enough tries to strip every log and every answer list');
   // top-level lines outside functions (listeners, consts, lets) are as in 1.4.0 but for the version, the CSV header and the clock origin
   const inFn = new Set(); lines.forEach((l, i) => { if (/^(?:async )?function [\w$]+\(/.test(l)) { let j = i + 1; while (j < lines.length && !/^(async )?function |^const |^let |^\/\/ /.test(lines[j])) j++; for (let k = i; k < j; k++) inFn.add(k); } });
@@ -122,13 +122,13 @@ for (const file of Object.keys(FROZEN)) {
   ok(h16(between.join('\n')) === X.between, T + 'a top-level line outside the functions moved');
   ok(/_rawT0=nowMs\(\);_rawWall=Date\.now\(\);_rawDrops=\[\];/.test(F._launchCalibrationCore), T + 'clock origin set at launch');
   // nothing reads the log back: only these functions name it (misreadSet's own cache has a .raw of its own, as in 1.4.0)
-  const USERS = ['misreadSet', 'saveSession', '_launchCalibrationCore', 'resumeTest', 'pauseToResults', 'openPause', 'doBreak', '_motorRec', 'rawEvents', '_rawXY', '_rawAt', '_rawStray', '_rawMark', '_rawEnd', 'renderWord', 'rec', '_rawDrop', 'rawLog', 'showResults', '_sessionsToCSV', '_csvToSessions'];
+  const USERS = ['misreadSet', 'saveSession', '_launchCalibrationCore', 'resumeTest', 'pauseToResults', 'openPause', 'doBreak', '_motorRec', 'rawEvents', '_rawXY', '_rawXYs', '_rawAt', '_rawStray', '_rawMark', '_rawEnd', 'renderWord', 'rec', '_rawDrop', 'rawLog', 'showResults', '_sessionsToCSV', '_csvToSessions'];
   ok(Object.keys(F).filter(n => /\.raw\b|rawLog\(|rawEvents\(|_raw[A-Z]\w*/.test(F[n])).sort().join() === USERS.slice().sort().join(), T + 'the log is named somewhere unexpected');
   ok(!/\.raw\b/.test(F.computeResults + F.buildSessionData + F.shareBuild + F.loadOf + L.ci), T + 'no scoring, share or check-in code reads it');
 
   // the log, from made-up answers: 3 warm-ups, a timeout, a queued tap, an engine-served word, a key press, a break, a drop at a pause
   const R = (word, idx, o) => Object.assign({ word, direction: 'pos', rt: 600, timeout: false, injected: false, queued: false, postBreak: false, idx, input: 'tap', hold: 110, on: idx * 1500, xy: [750, 600] }, o);
-  const responses = [R('bond', 1), R('loss', 2, { direction: 'neg', rt: 810, hold: 140, xy: [240, 612] }), R('home', 3), R('void', 4, { direction: null, rt: 2000, timeout: true, input: null, hold: null, xy: null }),
+  const responses = [R('bond', 1), R('loss', 2, { direction: 'neg', rt: 810, hold: 140, xy: [240, 612, 251, 610] }), R('home', 3), R('void', 4, { direction: null, rt: 2000, timeout: true, input: null, hold: null, xy: null }),
     R('kin', 5, { queued: true, rt: 250, hold: null }), R('loyal', 6, { injected: true }), R('cage', 8, { direction: 'neg', input: 'key', hold: null, postBreak: true, xy: null })];
   const eng = { shownCount: 7, earnedWords: new Set(['loyal', 'faith']), reason: { loyal: 'a', faith: 'f' } };
   api.set({ responses, engine: eng, t0: 1000, wall: Date.parse('2026-12-21T16:00:00.000Z'), drops: [] });
@@ -138,22 +138,23 @@ for (const file of Object.keys(FROZEN)) {
   const E = log.log.split('|');
   ok(E.length === 8, T + 'one entry per word served, the dropped one included');
   ok(E.map(e => e.split(':')[0]).join() === 'bond,loss,home,void,kin,loyal,faith,cage', T + 'in the order served');
-  ok(E[0] === 'bond:p:600:110:t:1500:::750:600' && E[1] === 'loss:n:810:140:t:3000:::240:612', T + 'warm-ups kept, with hold, clock and position');
-  ok(E[3] === 'void::::' + ':6000::::', T + 'an unanswered word: no answer, no time, no position');
-  ok(E[4] === 'kin:p:250::t:7500::q:750:600' && E[5] === 'loyal:p:600:110:t:9000:a::750:600', T + 'queued tap flagged, engine reason kept');
-  ok(E[6] === 'faith:::::9600:f:x::' && E[7] === 'cage:n:600::k:12000::b::', T + 'dropped at a pause; key press after a break, no position');
-  ok(E.every(e => e.split(':').length === 10), T + 'ten fields per entry; the first eight as in 1.5.0');
+  ok(E[0] === 'bond:p:600:110:t:1500:::750:600::' && E[1] === 'loss:n:810:140:t:3000:::240:612:251:610', T + 'warm-ups kept, with hold, clock, where the press went down and lifted');
+  ok(E[3] === 'void::::' + ':6000::::::', T + 'an unanswered word: no answer, no time, no position');
+  ok(E[4] === 'kin:p:250::t:7500::q:750:600::' && E[5] === 'loyal:p:600:110:t:9000:a::750:600::', T + 'queued tap flagged, engine reason kept');
+  ok(E[6] === 'faith:::::9600:f:x::::' && E[7] === 'cage:n:600::k:12000::b::::', T + 'dropped at a pause; key press after a break, no position');
+  ok(E.every(e => e.split(':').length === 12), T + 'twelve fields per entry; the first eight as in 1.5.0');
   // events: thumb check, a stray, a swipe, a break, a pause that resumed, one that ended the session
-  const mot = { trials: [{ side: 'pos', dir: 'pos', rt: 410, ok: true, hold: 95, on: 300, xy: [820, 590] }, { side: 'neg', dir: null, rt: null, ok: false, hold: null, on: 900, xy: null }] };
+  const mot = { trials: [{ side: 'pos', dir: 'pos', rt: 410, ok: true, hold: 95, on: 300, xy: [820, 590, 830, 588], r0: 1000 }, { side: 'neg', dir: null, rt: null, ok: false, hold: null, on: 900, xy: null, r0: 1000 },
+    { side: 'neg', dir: 'neg', rt: 380, ok: true, hold: 90, on: 700, xy: [100, 500, 100, 500], r0: 5 }] };   // the last one is from an earlier session
   api.set({ ev: [], motor: mot, vp: '400x800', now: 1000 + 1200 });
   api._rawStray('b', 1000 + 1100, { type: 'tap', x: 200, y: 400 });
-  api._rawStray('w', 1000 + 1150, { type: 'swipe', x: 40, y: 80 });
-  api.set({ now: 1000 + 15000 }); api._rawMark('B'); api.set({ now: 1000 + 25000 }); api._rawEnd('B');
+  api._rawStray('w', 1000 + 1150, { type: 'swipe', x: 40, y: 80, lx: 160, ly: 84 });
+  api.set({ now: 1000 + 15000 }); api._rawMark('B'); api.set({ now: 1000 + 20000, resize: [800, 400] }); api.set({ resize: [800, 400] }); api.set({ now: 1000 + 25000 }); api._rawEnd('B');
   api.set({ now: 1000 + 30000 }); api._rawMark('P'); api.set({ paused: true }); api._rawStray('b', 1000 + 31000, { type: 'tap', x: 0, y: 0 }); api.set({ paused: false, now: 1000 + 34000 }); api._rawEnd('P', 'r');
   api.set({ now: 1000 + 40000 }); api._rawMark('P'); api.set({ now: 1000 + 41000 }); api._rawEnd('P', 'e'); api._rawEnd('P', 'r');
   api.set({ active: false }); api._rawStray('b', 1000 + 50000, { type: 'tap', x: 1, y: 1 }); api._rawMark('B'); api.set({ active: true });
   const log2 = api.rawLog();
-  same0(T + 'events in time order, each as recorded', log2.ev.split('|'), ['M:p:p:410:95:300:820:590', 'M:n::::900::', 'S:1100:b:t:500:500', 'S:1150:w:s:100:100', 'B:15000:25000', 'P:30000:34000:r', 'S:31000:p:t:0:0', 'P:40000:41000:e']);
+  same0(T + 'events in time order, each as recorded', log2.ev.split('|'), ['M:p:p:410:95:300:820:590:830:588', 'M:n::::900::::', 'S:1100:b:t:500:500::', 'S:1150:w:s:100:100:400:105', 'B:15000:25000', 'V:20000:800x400', 'P:30000:34000:r', 'S:31000:p:t:0:0::', 'P:40000:41000:e']);
   ok(log2.vp === '400x800' && log2.log === log.log, T + 'screen size kept; the log itself unchanged by events');
   ok(responses.every(r => !('drop' in r)) && responses[3].rt === 2000, T + 'building the log changes no answer');
 
