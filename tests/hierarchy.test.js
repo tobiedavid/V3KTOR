@@ -50,7 +50,7 @@ const L = {};
 for (const file of ['v3ktor_eng.html', 'v3ktor_fr.html']) {
   const T = file + ': ', { html, lines, api, ls } = L[file] = load(file);
   ok(api.HI_KEY === (file === 'v3ktor_fr.html' ? 'tc_hier_fr_v1' : 'tc_hier_en_v1'), T + 'its own store key, a tc_ key apart from the sessions');
-  ok(/APP_VERSION='1\.7\.1'/.test(html), T + 'version 1.7.1');
+  ok(/APP_VERSION='1\.7\.2'/.test(html), T + 'version 1.7.2');
   // wiring
   ok(html.includes(`<button class="dashboard-tab" id="dash-tab-hier" onclick="switchDashboardTab('hier')">`) && html.includes('<div class="racine-content" id="hier-content"></div>'), T + 'tab and view in the dashboard');
   ok(html.includes("  ['baseline','calib','log','hier'].forEach(t=>{") && html.includes("else if(tab==='hier'){renderHierarchy();}"), T + 'the tab switches and renders');
@@ -63,6 +63,10 @@ for (const file of ['v3ktor_eng.html', 'v3ktor_fr.html']) {
   ok(html.includes("function hiChoiceWord(){hiChoiceClose();startFromMenu();}"), T + 'WORD SESSION starts the usual session, as TEST did before');
   ok(html.includes('function swipeBackHandler(){\n  if(hiIsOpen())return true;\n  if(hiChoiceOpenNow()){hiChoiceBack();return true;}\n'), T + 'Back, Escape and the swipe go one step back in the choice screen');
   ok(!/no ranking/i.test(api.HI_TXT.intro) && !/aucun classement/i.test(api.HI_TXT.intro), T + 'the intro no longer says no ranking is shown');
+  ok(html.includes(`<div class="hi-pause" id="hi-pause-btn" role="button" tabindex="0" aria-label="Pause" onclick="hiPause('b')"><span></span><span></span></div>`) && !html.includes('hi-quit'), T + 'the test has the word session\'s two-bar pause button, no QUIT');
+  ok(html.includes("function hiBack(){const o=_hiOpen;if(!o)return;if(o.paused)return;if(!o.rec.sq||o.rec.done){hiClose();return;}hiPause('k');}"), T + 'Back and Escape pause a running test, as in the word session');
+  ok(html.includes("if(document.hidden)hiPause('h');"), T + 'the screen going off pauses the test, as in the word session');
+  ok(['.mood-go', '.hi-btn'].every(c => { const m = html.match(new RegExp('\\n' + c.replace('.', '\\.') + '\\{([^}]*)\\}')); return m && /border-radius:2px/.test(m[1]) && /font-family:'Bebas Neue'/.test(m[1]); }), T + 'action buttons in Bebas Neue with square corners, like the home menu');
   ok(html.includes('<div class="sc" id="hi-screen" style="display:none">') && /#hi-screen\.hi-no\{background:#000;/.test(html) && /#hi-screen\.hi-yes\{background:#f2f2ea;/.test(html) && /#hi-screen\.hi-slow\{background:#c8c8c2;/.test(html), T + 'no test black, yes test white, slowest light grey');
   // locked before 3 sessions
   api.set(sessions(2)); ok(!api.hiAvailable().open && api.HI_MIN_SESSIONS === 3, T + 'locked with 2 sessions');
