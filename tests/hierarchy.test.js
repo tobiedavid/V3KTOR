@@ -8,8 +8,8 @@
 //   · the CSV has one row per pick, per stray press, per event (screen hidden/shown, size change), or one for a test with none;
 //   · it opens only after 3 saved sessions; TEST on the home menu opens a choice (word session, or the Hierarchy tests); the
 //     dashboard tab shows the order each test's picks came to (hiOrder, the same replay a later reading would do); the four tabs' text can shrink on a small phone;
-//   · Back and Escape stop a running test and a left swipe does nothing (the dashboard behind it stays); a stopped test is
-//     not counted as done;
+//   · the test pauses like the word session (two-bar button, Back, Escape, screen off; CONTINUE or STOP), a left swipe
+//     does nothing; a stopped test is not counted as done; a held word dropped by a pause is kept as a stray of kind d;
 //   · English and French run the same code, with the same texts' keys and the same citations.
 // Engine, scoring, check-in and the session export staying as they were is checked in tests/raw.test.js.
 // Run: node tests/hierarchy.test.js
@@ -50,7 +50,7 @@ const L = {};
 for (const file of ['v3ktor_eng.html', 'v3ktor_fr.html']) {
   const T = file + ': ', { html, lines, api, ls } = L[file] = load(file);
   ok(api.HI_KEY === (file === 'v3ktor_fr.html' ? 'tc_hier_fr_v1' : 'tc_hier_en_v1'), T + 'its own store key, a tc_ key apart from the sessions');
-  ok(/APP_VERSION='1\.7\.1'/.test(html), T + 'version 1.7.1');
+  ok(/APP_VERSION='1\.7\.2'/.test(html), T + 'version 1.7.2');
   // wiring
   ok(html.includes(`<button class="dashboard-tab" id="dash-tab-hier" onclick="switchDashboardTab('hier')">`) && html.includes('<div class="racine-content" id="hier-content"></div>'), T + 'tab and view in the dashboard');
   ok(html.includes("  ['baseline','calib','log','hier'].forEach(t=>{") && html.includes("else if(tab==='hier'){renderHierarchy();}"), T + 'the tab switches and renders');
@@ -63,6 +63,12 @@ for (const file of ['v3ktor_eng.html', 'v3ktor_fr.html']) {
   ok(html.includes("function hiChoiceWord(){hiChoiceClose();startFromMenu();}"), T + 'WORD SESSION starts the usual session, as TEST did before');
   ok(html.includes('function swipeBackHandler(){\n  if(hiIsOpen())return true;\n  if(hiChoiceOpenNow()){hiChoiceBack();return true;}\n'), T + 'Back, Escape and the swipe go one step back in the choice screen');
   ok(!/no ranking/i.test(api.HI_TXT.intro) && !/aucun classement/i.test(api.HI_TXT.intro), T + 'the intro no longer says no ranking is shown');
+  ok(html.includes(`<div class="hi-pause" id="hi-pause-btn" role="button" tabindex="0" aria-label="Pause" onclick="hiPause('b')"><span></span><span></span></div>`) && !html.includes('hi-quit'), T + 'the test has the word session\'s two-bar pause button, no QUIT');
+  ok(html.includes("function hiBack(){const o=_hiOpen;if(!o)return;if(o.paused)return;if(!o.rec.sq||o.rec.done){hiClose();return;}hiPause('k');}"), T + 'Back and Escape pause a running test, as in the word session');
+  ok(html.includes("_hiOpen.paused||!k&&e.target&&e.target.closest&&e.target.closest('.hi-word,.hi-pause,#hi-pause')"), T + 'taps on the paused screen are not stray presses');
+  ok(html.includes("if(o.rec.sq&&!o.rec.done&&!hiNext(o.rec.order,o.rec.picks)){_hiFinish('done');return;}"), T + 'STOP with every pick already in finishes the test as done');
+  ok(html.includes("if(document.hidden)hiPause('h');"), T + 'the screen going off pauses the test, as in the word session');
+  ok(['.mood-go', '.hi-btn'].every(c => { const m = html.match(new RegExp('\\n' + c.replace('.', '\\.') + '\\{([^}]*)\\}')); return m && /border-radius:2px/.test(m[1]) && /font-family:'Bebas Neue'/.test(m[1]); }), T + 'action buttons in Bebas Neue with square corners, like the home menu');
   ok(html.includes('<div class="sc" id="hi-screen" style="display:none">') && /#hi-screen\.hi-no\{background:#000;/.test(html) && /#hi-screen\.hi-yes\{background:#f2f2ea;/.test(html) && /#hi-screen\.hi-slow\{background:#c8c8c2;/.test(html), T + 'no test black, yes test white, slowest light grey');
   // locked before 3 sessions
   api.set(sessions(2)); ok(!api.hiAvailable().open && api.HI_MIN_SESSIONS === 3, T + 'locked with 2 sessions');
@@ -103,13 +109,13 @@ for (const file of ['v3ktor_eng.html', 'v3ktor_fr.html']) {
   const rec = { v: 1, app: '1.7.0', type: 'no', sel: 1, t: Date.parse('2026-12-21T17:00:00Z'), tz: -360, words: ['a', 'b', 'c'], order: ['b', 'a', 'c'], vp: '400x800', sq: { x: 20, y: 200, s: 360 },
     ns: 3, slider: { v: 230, touches: 2, ms: 1800, last: 2100 }, start: 2500, done: Date.parse('2026-12-21T17:01:00Z'), end: 'done',
     picks: [{ top: 'a', bot: 'b', w: 'a', rt: 812, hold: 104, at: 2600, in: 't', tx: 412, ty: 230, bx: 601, by: 780, gap: 550, tvx: 421, tvy: 353, bvx: 591, bvy: 601, px: 430, py: 351, up: 'u' },
-      { top: 'c', bot: 'a', w: 'a', rt: 1400, hold: null, at: 3700, in: 'k', tx: 500, ty: 120, bx: 380, by: 690, gap: 570, tvx: 500, tvy: 304, bvx: 392, bvy: 560, px: null, py: null, up: 'k' }],
-    stray: [{ at: 3100, x: 100, y: 900, in: 't', k: 'o' }], ev: [{ k: 'h', at: 3200 }, { k: 'r', at: 3300, d: '800x400' }] };
+      { top: 'c', bot: 'a', w: 'a', rt: 1400, hold: null, at: 3700, in: 'k', tx: 500, ty: 120, bx: 380, by: 690, gap: 570, tvx: 500, tvy: 304, bvx: 392, bvy: 560, px: null, py: null, up: 'k', ap: 1 }],
+    stray: [{ at: 3100, x: 100, y: 900, in: 't', k: 'o' }, { at: 3150, x: 430, y: 351, in: 't', k: 'd', w: 'c', rt: 640 }], ev: [{ k: 'h', at: 3200 }, { k: 'r', at: 3300, d: '800x400' }] };
   api.hiSave([rec, { v: 1, app: '1.7.0', type: 'yes', sel: 1, t: rec.t - 5000, tz: -360, words: ['p', 'q', 'r', 's'], order: ['p', 'q', 'r', 's'], vp: '400x800', sq: { x: 20, y: 200, s: 360 }, slider: { v: 900, touches: 1, ms: 700 }, start: 900, done: rec.t - 4000, end: 'quit', picks: [], stray: [] }]);
   same(T + 'records under the hierarchy key only', ls.keys(), [api.HI_KEY]);
   const csv = api.hiCSV(api.hiLoad()).split('\n'), head = csv[0].split(',');
   same(T + 'CSV header', head, api.HI_CSV_COLS);
-  ok(csv.length === 1 + 1 + 2 + 1 + 2, T + 'one row for the empty test, one per pick, one per stray press, one per event');
+  ok(csv.length === 1 + 1 + 2 + 2 + 2, T + 'one row for the empty test, one per pick, one per stray press, one per event');
   const row = i => { const f = []; let cur = '', q = false; const s = csv[i]; for (let j = 0; j < s.length; j++) { const c = s[j]; if (q) { if (c === '"') { if (s[j + 1] === '"') { cur += '"'; j++; } else q = false; } else cur += c; } else if (c === ',') { f.push(cur); cur = ''; } else if (c === '"') q = true; else cur += c; } f.push(cur); return f; };
   const col = (i, n) => row(i)[head.indexOf(n)];
   same(T + 'oldest test first; an empty test keeps its slider', [col(1, 'type'), col(1, 'row'), col(1, 'slider'), col(1, 'end')], ['yes', 'none', '900', 'quit']);
@@ -118,9 +124,11 @@ for (const file of ['v3ktor_eng.html', 'v3ktor_fr.html']) {
   same(T + 'a key pick: no hold, no press position', [col(3, 'hold'), col(3, 'input'), col(3, 'press_x')], ['', 'k', '']);
   same(T + 'a stray press', [col(4, 'row'), col(4, 'at_ms'), col(4, 'press_x'), col(4, 'press_y'), col(4, 'chosen'), col(4, 'kind')], ['stray', '3100', '100', '900', '', 'o']);
   same(T + 'how a hold ended; sessions and the last slider move', [col(2, 'hold_end'), col(3, 'hold_end'), col(2, 'n_sessions'), col(2, 'slider_last_ms')], ['u', 'k', '3', '2100']);
-  same(T + 'events: screen hidden, size changed', [5, 6].map(i => [col(i, 'row'), col(i, 'i'), col(i, 'at_ms'), col(i, 'kind'), col(i, 'detail'), col(i, 'chosen')]),
+  same(T + 'events: screen hidden, size changed', [6, 7].map(i => [col(i, 'row'), col(i, 'i'), col(i, 'at_ms'), col(i, 'kind'), col(i, 'detail'), col(i, 'chosen')]),
     [['event', '1', '3200', 'h', '', ''], ['event', '2', '3300', 'r', '800x400', '']]);
   ok(csv.every((l, i) => row(i).length === head.length), T + 'every row as long as the header');
+  same(T + 'a held word dropped by a pause: its word and time kept, no pick', [col(5, 'row'), col(5, 'kind'), col(5, 'chosen'), col(5, 'rt'), col(5, 'top')], ['stray', 'd', 'c', '640', '']);
+  same(T + 'the pick after CONTINUE is marked', [col(2, 'after_pause'), col(3, 'after_pause')], ['', '1']);
 }
 const [en, fr] = [L['v3ktor_eng.html'], L['v3ktor_fr.html']];
 ok(en.block === fr.block, 'the same Hierarchy code in English and French');

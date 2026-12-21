@@ -42,12 +42,12 @@ const CHANGED = {
   swipeBackHandler: '1.7.0: a left swipe does nothing during a versus test; 1.7.1: one step back in the TEST choice screen (tests/hierarchy.test.js)',
   rawEvents: 'new (1.6.0)', _rawXY: 'new (1.6.0)', _rawXYs: 'new (1.6.0)', _rawAt: 'new (1.6.0)', _rawStray: 'new (1.6.0)', _rawMark: 'new (1.6.0)', _rawEnd: 'new (1.6.0)',
 };
-// 1.3.4 (V3KTOR PR #20) and 1.4.0 (V3KTOR PR #21), as merged.
+// 1.3.4 (V3KTOR PR #20) and 1.4.0 (V3KTOR PR #21), as merged; between and css from main after Claude's code note (#22) and 1.7.1, with the stylesheet's lines checked by css only (1.7.2).
 const FROZEN = {
   'v3ktor_eng.html': { engine: '9263fb9f8d61c4fc', buildSessionData: '0e0c2f9375c45aed', shareBuild: '46165ff0ec8a53f7', loadOf: '8bfc3f4cf29fc107',
-    computeResults: 'd4b5cb93c89667b3', checkin: '0615597913ba9876', rest: '04f6d738582b6658', between: '1df51b82cfa01af2' },
+    computeResults: 'd4b5cb93c89667b3', checkin: '0615597913ba9876', rest: '04f6d738582b6658', between: '6ef462e7b537f41f', css: '2a1f79e407f4b3ac' },
   'v3ktor_fr.html': { engine: 'ce22165dfa49b9bb', buildSessionData: '0e0c2f9375c45aed', shareBuild: '46165ff0ec8a53f7', loadOf: '5a71e602c11547ec',
-    computeResults: 'd4b5cb93c89667b3', checkin: '9a570cbd1a90e813', rest: '22e9b335c4b77667', between: '14f2310e592a01bb' },
+    computeResults: 'd4b5cb93c89667b3', checkin: '9a570cbd1a90e813', rest: '22e9b335c4b77667', between: '0ff133f41cfa2c96', css: '9b659754e4be35fd' },
 };
 // Top-level functions by name (a second one of the same name gets #2), each up to the next top-level function, const, let or comment.
 function functions(lines) {
@@ -72,6 +72,24 @@ function hierarchyLines(lines) {
   span(at('const HI_TXT='), at('// END HIERARCHY'));
   return out;
 }
+// The stylesheet, whole (at-rules included), as it was, except that for the buttons 1.7.2 brought to one look (listed
+// below) their font, size, spacing, corners and padding are taken out, and a rule left with nothing else drops out. So
+// nothing that lays out, shows or hides anything a session uses can change unseen. The Hierarchy's own block is left out.
+const LOOK = /^(font-family|font-size|letter-spacing|border-radius|padding)$/;
+const LOOK_SEL = new Set(['.mood-go', '.mood-skip', '.mood-step', '.mood-tag', '.ci-band', '.del-btn', '.ws-mis', '#saved-clear,#saved-restore', '#bk-set']);
+// 1.7.2 removed style rules that nothing used: they leave the hash, and the check below shows nothing in the app names them
+const DEAD_SEL = new Set(['.mood-grid', '.mood-btn', '.mood-btn:active', '.btn-row', '#racine-panel', '.racine-back', '.racine-calib-flips', '.racine-calib-flips.show',
+  '.shoot-star', '.shoot-trail', '.shoot-trail.in', '.about-link', '.about-link:active', '.faq-footer', '.faq-footer-lbl', '.hinge-word',
+  '.fm-block', '.fm-line', '.fm-you', '.fm-em', '.fm-eq', '.fm-sub']);
+const DEAD_KF = ['breathe', 'wordIn'];
+function deadLine(l) { const m = /^([^{@]+)\{[^{}]*\}$/.exec(l); return (m && DEAD_SEL.has(m[1])) || DEAD_KF.some(k => l.startsWith('@keyframes ' + k + '{')); }
+function cssCore(lines) {
+  const a = lines.findIndex(l => l === '<style>'), b = lines.findIndex(l => l === '</style>'), hi = hierarchyLines(lines);
+  const css = lines.slice(a + 1, b).filter((l, i) => !hi.has(a + 1 + i) && !deadLine(l)).join('\n');
+  return css.replace(/([^{}]*)\{([^{}]*)\}/g, (m, sel, body) => { const s = sel.trim(); if (!LOOK_SEL.has(s)) return s + '{' + body + '}';
+    const rest = body.split(';').filter(d => d.trim() && !LOOK.test(d.slice(0, d.indexOf(':')).trim())).join(';'); return rest ? s + '{' + rest + '}' : ''; }).replace(/\s+/g, ' ');
+}
+function styleLines(lines) { const a = lines.findIndex(l => l === '<style>'), b = lines.findIndex(l => l === '</style>'), out = new Set(); for (let k = a; k <= b; k++) out.add(k); return out; }
 function block(lines, from, to) {
   const a = lines.findIndex(l => l.startsWith(from)), b = lines.findIndex(l => l.startsWith(to));
   assert(a >= 0 && b > a, from + ' block not found'); return lines.slice(a, b + 1);
@@ -134,10 +152,14 @@ for (const file of Object.keys(FROZEN)) {
   const inFn = new Set(); lines.forEach((l, i) => { if (/^(?:async )?function [\w$]+\(/.test(l)) { let j = i + 1; while (j < lines.length && !/^(async )?function |^const |^let |^\/\/ /.test(lines[j])) j++; for (let k = i; k < j; k++) inFn.add(k); } });
   const r0 = lines.findIndex(l => l.startsWith('// PRESS-BY-PRESS LOG (1.5.0)')), r1 = lines.findIndex(l => l.startsWith('// END PRESS-BY-PRESS LOG'));
   const e0 = lines.findIndex(l => l.startsWith('// PRESS-BY-PRESS EVENTS (1.6.0)')), e1 = lines.findIndex(l => l.startsWith('// END PRESS-BY-PRESS EVENTS'));
-  const hiOut = hierarchyLines(lines);
+  const hiOut = hierarchyLines(lines), stOut = styleLines(lines);
+  ok(h16(cssCore(lines)) === X.css, T + 'the stylesheet changed beyond how text and buttons look');
+  { const a = lines.findIndex(l => l === '<style>'), b = lines.findIndex(l => l === '</style>'), out = lines.slice(0, a).concat(lines.slice(b + 1)).join('\n'), all = lines.join('\n');
+    const names = [...DEAD_SEL].flatMap(x => x.split(/[.:#]/).filter(n => n && !['active', 'show', 'in'].includes(n)));
+    ok(names.every(n => !new RegExp('(?<![\\w-])' + n + '(?![\\w-])').test(out)) && DEAD_KF.every(k => !all.includes(k)) && !lines.some(deadLine), T + 'the removed style rules: gone, and nothing in the app names them'); }
   // 1.7.1: the home menu's TEST button opens the choice screen (word session or Hierarchy); the only change to that line
   ok(lines.filter(l => l === '    <button class="sbtn" onclick="hiChoiceOpen()">TEST</button>').length === 1 && !lines.some(l => l.includes('onclick="startFromMenu()"')), T + 'TEST opens the choice screen');
-  const between = lines.map(l => l === '    <button class="sbtn" onclick="hiChoiceOpen()">TEST</button>' ? '    <button class="sbtn" onclick="startFromMenu()">TEST</button>' : l).filter((l, i) => !inFn.has(i) && !(i >= r0 && i <= r1) && !(i >= e0 && i <= e1) && !hiOut.has(i) && l.trim() !== '' && !/^\s*\/\//.test(l) && !/APP_VERSION=|^const _CSV_HEADER|^let _rawT0=|^\s*if\(absDx>=40&&absDx>absDy\*1\.2\)|^\s*_lastInput=\{type:'tap',hold:Math\.round\(_evTime\(e\)-_tDown\)/.test(l));
+  const between = lines.map(l => l === '    <button class="sbtn" onclick="hiChoiceOpen()">TEST</button>' ? '    <button class="sbtn" onclick="startFromMenu()">TEST</button>' : l).filter((l, i) => !inFn.has(i) && !(i >= r0 && i <= r1) && !(i >= e0 && i <= e1) && !hiOut.has(i) && !stOut.has(i) && l.trim() !== '' && !/^\s*\/\//.test(l) && !/APP_VERSION=|^const _CSV_HEADER|^let _rawT0=|^\s*if\(absDx>=40&&absDx>absDy\*1\.2\)|^\s*_lastInput=\{type:'tap',hold:Math\.round\(_evTime\(e\)-_tDown\)/.test(l));
   ok(h16(between.join('\n')) === X.between, T + 'a top-level line outside the functions moved');
   ok(/_rawT0=nowMs\(\);_rawWall=Date\.now\(\);_rawDrops=\[\];/.test(F._launchCalibrationCore), T + 'clock origin set at launch');
   // nothing reads the log back: only these functions name it (misreadSet's own cache has a .raw of its own, as in 1.4.0)
