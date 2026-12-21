@@ -38,14 +38,16 @@ const CHANGED = {
   _motorRec: '1.6.0: each thumb-check arrow keeps its clock and where the press landed; presses between arrows are logged',
   _mouseRec: '1.6.0: a mouse press keeps where it landed',
   switchDashboardTab: '1.7.0: the Hierarchy tab (tests/hierarchy.test.js)',
+  navBack: '1.7.0: Back and Escape stop a running versus test (tests/hierarchy.test.js)',
+  swipeBackHandler: '1.7.0: a left swipe does nothing during a versus test (tests/hierarchy.test.js)',
   rawEvents: 'new (1.6.0)', _rawXY: 'new (1.6.0)', _rawXYs: 'new (1.6.0)', _rawAt: 'new (1.6.0)', _rawStray: 'new (1.6.0)', _rawMark: 'new (1.6.0)', _rawEnd: 'new (1.6.0)',
 };
 // 1.3.4 (V3KTOR PR #20) and 1.4.0 (V3KTOR PR #21), as merged.
 const FROZEN = {
   'v3ktor_eng.html': { engine: '9263fb9f8d61c4fc', buildSessionData: '0e0c2f9375c45aed', shareBuild: '46165ff0ec8a53f7', loadOf: '8bfc3f4cf29fc107',
-    computeResults: 'd4b5cb93c89667b3', checkin: '0615597913ba9876', rest: 'ff5301bf5eb0e1ec', between: '1df51b82cfa01af2' },
+    computeResults: 'd4b5cb93c89667b3', checkin: '0615597913ba9876', rest: '04f6d738582b6658', between: '1df51b82cfa01af2' },
   'v3ktor_fr.html': { engine: 'ce22165dfa49b9bb', buildSessionData: '0e0c2f9375c45aed', shareBuild: '46165ff0ec8a53f7', loadOf: '5a71e602c11547ec',
-    computeResults: 'd4b5cb93c89667b3', checkin: '9a570cbd1a90e813', rest: 'eab967ce63ceec33', between: '14f2310e592a01bb' },
+    computeResults: 'd4b5cb93c89667b3', checkin: '9a570cbd1a90e813', rest: '22e9b335c4b77667', between: '14f2310e592a01bb' },
 };
 // Top-level functions by name (a second one of the same name gets #2), each up to the next top-level function, const, let or comment.
 function functions(lines) {

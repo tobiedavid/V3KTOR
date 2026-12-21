@@ -5,8 +5,10 @@
 //   · the next pair comes from binary insertion over the picks so far, so a steady chooser recovers their own order in at
 //     most 69 picks for 20 words (about 62 on average), and nothing but the picks is needed to know where a test stands;
 //   · a test's record keeps every pick and stray press raw, under its own key, never in the sessions;
-//   · the CSV has one row per pick, per stray press, or one for a test with neither;
-//   · it opens only after 3 saved sessions; the tab is wired into the dashboard;
+//   · the CSV has one row per pick, per stray press, per event (screen hidden/shown, size change), or one for a test with none;
+//   · it opens only after 3 saved sessions; the tab is wired into the dashboard; the four tabs' text can shrink on a small phone;
+//   · Back and Escape stop a running test and a left swipe does nothing (the dashboard behind it stays); a stopped test is
+//     not counted as done;
 //   · English and French run the same code, with the same texts' keys and the same citations.
 // Engine, scoring, check-in and the session export staying as they were is checked in tests/raw.test.js.
 // Run: node tests/hierarchy.test.js
@@ -51,6 +53,11 @@ for (const file of ['v3ktor_eng.html', 'v3ktor_fr.html']) {
   // wiring
   ok(html.includes(`<button class="dashboard-tab" id="dash-tab-hier" onclick="switchDashboardTab('hier')">`) && html.includes('<div class="racine-content" id="hier-content"></div>'), T + 'tab and view in the dashboard');
   ok(html.includes("  ['baseline','calib','log','hier'].forEach(t=>{") && html.includes("else if(tab==='hier'){renderHierarchy();}"), T + 'the tab switches and renders');
+  ok(html.includes('/* hierarchy (1.7.0) */\n.dashboard-tabs .dashboard-tab{min-width:0;font-size:clamp('), T + 'the tab text rule outranks the original .dashboard-tab rule (four tabs fit a small phone)');
+  ok(html.includes("function navBack(){\n  const m=document.getElementById('v3k-modal');if(m&&m.classList.contains('show')){const c=document.getElementById('v3k-modal-cancel');if(c)c.click();return true;}\n  if(hiIsOpen()){hiBack();return true;}\n"), T + 'Back and Escape go to the test first (after an open question box)');
+  ok(html.includes('function swipeBackHandler(){\n  if(hiIsOpen())return true;\n'), T + 'a left swipe does nothing while the test screen is up');
+  ok(html.includes("k=done.filter(r=>r.type===t&&r.end==='done').length"), T + 'the count on a test button counts finished tests only');
+  ok(/\.hi-word\{[^}]*touch-action:none;/.test(html), T + 'a finger that moves while holding a word keeps the press');
   ok(html.includes('<div class="sc" id="hi-screen" style="display:none">') && /#hi-screen\.hi-no\{background:#000;/.test(html) && /#hi-screen\.hi-yes\{background:#f2f2ea;/.test(html) && /#hi-screen\.hi-slow\{background:#c8c8c2;/.test(html), T + 'no test black, yes test white, slowest light grey');
   // locked before 3 sessions
   api.set(sessions(2)); ok(!api.hiAvailable().open && api.HI_MIN_SESSIONS === 3, T + 'locked with 2 sessions');
@@ -67,7 +74,7 @@ for (const file of ['v3ktor_eng.html', 'v3ktor_fr.html']) {
   // fewer words than 20: uses what there is
   api.set([0, 1, 2].map(k => ({ ts: 3e12 + k * 864e5, mode: 'standard', complete: 1, resp: [0, 1, 2, 3, 4, 5, 6].map(i => ['v' + i, i < 5 ? 1 : 0, 500 + i * 12 + k, 0]) })));
   same(T + 'fewer than 20: what there is', [api.hiAvailable().words.yes.length, api.hiAvailable().words.no.length], [5, 2]);
-  // binary insertion: a steady chooser gets their order back, in at most 62 picks
+  // binary insertion: a steady chooser gets their order back, in at most 69 picks
   const R = rng(3);
   const counts = [];
   for (let trial = 0; trial < 50; trial++) {
@@ -87,22 +94,26 @@ for (const file of ['v3ktor_eng.html', 'v3ktor_fr.html']) {
     ok(seen.every(p => p.a !== p.b && order.includes(p.a) && order.includes(p.b)), T + 'each pair: two different words of the test'); }
   // the record and its CSV
   const rec = { v: 1, app: '1.7.0', type: 'no', sel: 1, t: Date.parse('2026-12-21T17:00:00Z'), tz: -360, words: ['a', 'b', 'c'], order: ['b', 'a', 'c'], vp: '400x800', sq: { x: 20, y: 200, s: 360 },
-    slider: { v: 230, touches: 2, ms: 1800 }, start: 2500, done: Date.parse('2026-12-21T17:01:00Z'), end: 'done',
-    picks: [{ top: 'a', bot: 'b', w: 'a', rt: 812, hold: 104, at: 2600, in: 't', tx: 412, ty: 230, bx: 601, by: 780, gap: 550, tvx: 421, tvy: 353, bvx: 591, bvy: 601, px: 430, py: 351 },
-      { top: 'c', bot: 'a', w: 'a', rt: 1400, hold: null, at: 3700, in: 'k', tx: 500, ty: 120, bx: 380, by: 690, gap: 570, tvx: 500, tvy: 304, bvx: 392, bvy: 560, px: null, py: null }],
-    stray: [{ at: 3100, x: 100, y: 900, in: 't' }] };
+    ns: 3, slider: { v: 230, touches: 2, ms: 1800, last: 2100 }, start: 2500, done: Date.parse('2026-12-21T17:01:00Z'), end: 'done',
+    picks: [{ top: 'a', bot: 'b', w: 'a', rt: 812, hold: 104, at: 2600, in: 't', tx: 412, ty: 230, bx: 601, by: 780, gap: 550, tvx: 421, tvy: 353, bvx: 591, bvy: 601, px: 430, py: 351, up: 'u' },
+      { top: 'c', bot: 'a', w: 'a', rt: 1400, hold: null, at: 3700, in: 'k', tx: 500, ty: 120, bx: 380, by: 690, gap: 570, tvx: 500, tvy: 304, bvx: 392, bvy: 560, px: null, py: null, up: 'k' }],
+    stray: [{ at: 3100, x: 100, y: 900, in: 't', k: 'o' }], ev: [{ k: 'h', at: 3200 }, { k: 'r', at: 3300, d: '800x400' }] };
   api.hiSave([rec, { v: 1, app: '1.7.0', type: 'yes', sel: 1, t: rec.t - 5000, tz: -360, words: ['p', 'q', 'r', 's'], order: ['p', 'q', 'r', 's'], vp: '400x800', sq: { x: 20, y: 200, s: 360 }, slider: { v: 900, touches: 1, ms: 700 }, start: 900, done: rec.t - 4000, end: 'quit', picks: [], stray: [] }]);
   same(T + 'records under the hierarchy key only', ls.keys(), [api.HI_KEY]);
   const csv = api.hiCSV(api.hiLoad()).split('\n'), head = csv[0].split(',');
   same(T + 'CSV header', head, api.HI_CSV_COLS);
-  ok(csv.length === 1 + 1 + 2 + 1, T + 'one row for the empty test, one per pick, one per stray press');
+  ok(csv.length === 1 + 1 + 2 + 1 + 2, T + 'one row for the empty test, one per pick, one per stray press, one per event');
   const row = i => { const f = []; let cur = '', q = false; const s = csv[i]; for (let j = 0; j < s.length; j++) { const c = s[j]; if (q) { if (c === '"') { if (s[j + 1] === '"') { cur += '"'; j++; } else q = false; } else cur += c; } else if (c === ',') { f.push(cur); cur = ''; } else if (c === '"') q = true; else cur += c; } f.push(cur); return f; };
   const col = (i, n) => row(i)[head.indexOf(n)];
   same(T + 'oldest test first; an empty test keeps its slider', [col(1, 'type'), col(1, 'row'), col(1, 'slider'), col(1, 'end')], ['yes', 'none', '900', 'quit']);
   same(T + 'a pick as recorded', ['type', 'row', 'i', 'top', 'bottom', 'chosen', 'rt', 'hold', 'at_ms', 'input', 'top_y', 'bottom_y', 'gap', 'press_x', 'slider', 'words', 'order'].map(n => col(2, n)),
     ['no', 'pick', '1', 'a', 'b', 'a', '812', '104', '2600', 't', '230', '780', '550', '430', '230', 'a|b|c', 'b|a|c']);
   same(T + 'a key pick: no hold, no press position', [col(3, 'hold'), col(3, 'input'), col(3, 'press_x')], ['', 'k', '']);
-  same(T + 'a stray press', [col(4, 'row'), col(4, 'at_ms'), col(4, 'press_x'), col(4, 'press_y'), col(4, 'chosen')], ['stray', '3100', '100', '900', '']);
+  same(T + 'a stray press', [col(4, 'row'), col(4, 'at_ms'), col(4, 'press_x'), col(4, 'press_y'), col(4, 'chosen'), col(4, 'kind')], ['stray', '3100', '100', '900', '', 'o']);
+  same(T + 'how a hold ended; sessions and the last slider move', [col(2, 'hold_end'), col(3, 'hold_end'), col(2, 'n_sessions'), col(2, 'slider_last_ms')], ['u', 'k', '3', '2100']);
+  same(T + 'events: screen hidden, size changed', [5, 6].map(i => [col(i, 'row'), col(i, 'i'), col(i, 'at_ms'), col(i, 'kind'), col(i, 'detail'), col(i, 'chosen')]),
+    [['event', '1', '3200', 'h', '', ''], ['event', '2', '3300', 'r', '800x400', '']]);
+  ok(csv.every((l, i) => row(i).length === head.length), T + 'every row as long as the header');
 }
 const [en, fr] = [L['v3ktor_eng.html'], L['v3ktor_fr.html']];
 ok(en.block === fr.block, 'the same Hierarchy code in English and French');
