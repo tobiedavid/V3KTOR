@@ -128,6 +128,24 @@ It sits after the words so it can't colour the session, and before the results s
 
 The CSV export adds, at the end of each row: `session_start` (when the word part was launched), `tz_offset_min` (local time minus UTC, in minutes, at the session's end), `ci_version`, `ci_shown`, `ci_skipped` (empty when the screen was closed without DONE or SKIP), `ci_at`, `ci_ms_after_session`, `ci_duration_ms`, `ci_body` … `ci_meaning` (0 to 1000, rough to good; empty when not set or skipped), `ci_sleep_band` (0 to 4), `ci_raw` (every line as `row:value:touches:ms to first touch`, kept on SKIP too) and `ci_events` (`type:date:logged at (ms):note`, separated by `|`). Sessions without a check-in leave these empty. CSV import reads them back, and `app_version` and `pool_hash` too, without replacing a record already there. The JSON backup carries the key like every other `tc_` key.
 
+## All the raw data in the export (1.5.0)
+
+Nothing about how a session is run, scored or read changes. The engine, the results, the baseline, the shared summary and the check-in are byte for byte as in 1.4.0 (`tests/raw.test.js` checks it, function by function). What changes is how much of what was already measured is kept and exported.
+
+**The press-by-press log.** Each saved session now carries `raw: {v, t0, log}`: one entry for every word served, in the order served, as recorded. Warm-up words, the word left unanswered, queued taps and a word dropped at a pause (or left on screen when the session is ended from the pause screen) are all in it; the eight thumb-check arrows are not words and are not in it; which of them a reading leaves out is decided later, in scoring, never in the record. `t0` is the session's clock origin (wall clock, when the word part was launched). `log` is entries separated by `|`, each `word:answer:rt:hold:input:on:engine:flags`:
+
+- `answer` `p` (yes), `n` (no), empty (no answer: timed out, or dropped at a pause)
+- `rt` milliseconds from the word's clock start to finger-down, as the app recorded it; empty with no answer; a queued tap's is synthetic
+- `hold` milliseconds the finger stayed on the glass, touch to lift (taps only; empty for mouse, keys and queued taps). Until 1.4.0 only the session's medians were kept.
+- `input` `t` tap, `m` mouse, `k` key
+- `on` milliseconds from `t0` to this word's clock start, so the time between words, the breaks and the pauses can be read (it runs on the page's own clock, which may not count time while the phone sleeps); empty for a word dropped before its clock started
+- `engine` why the engine served the word (`q a l v f`), empty for a cold word
+- `flags` `b` first word after a break, `q` queued tap, `x` dropped at a pause
+
+Nothing in the app reads the log back. When storage is full, the log of the oldest session goes first, before any session loses its word-by-word answers (`resp`).
+
+**CSV.** After `app_version` and `pool_hash`, and before the check-in columns: `warm`, `queued`, `paused` (counts the session already saved), `carry_pct`, `carry_same`, `carry_switch` (carry-over, already saved), `drift_rt_first`, `drift_rt_last`, `drift_yes_first`, `drift_yes_last` (first third against last third of the session, already saved; not the EZ drift rate and not change across sessions), `raw_v`, `raw_t0` and `raw` (the log). A session saved before 1.5.0 has no log, so `raw_v`, `raw_t0` and `raw` stay empty: nothing is filled in after the fact. `app_version` and `pool_hash` are on every session saved since they were added; older sessions leave them empty for the same reason. CSV import reads every one of these back exactly, and keeps as many sessions as the app does (1000), not 200.
+
 ## Updating the app
 
 Service worker uses **network-first** for HTML pages — users get the latest version every time they're online, no stale-version traps. Offline opens serve the last cached version.
