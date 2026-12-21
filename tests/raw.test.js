@@ -37,14 +37,15 @@ const CHANGED = {
   openPause: '1.6.0: the pause screen opening is logged', doBreak: '1.6.0: a break\'s start and end are logged',
   _motorRec: '1.6.0: each thumb-check arrow keeps its clock and where the press landed; presses between arrows are logged',
   _mouseRec: '1.6.0: a mouse press keeps where it landed',
+  switchDashboardTab: '1.7.0: the Hierarchy tab (tests/hierarchy.test.js)',
   rawEvents: 'new (1.6.0)', _rawXY: 'new (1.6.0)', _rawXYs: 'new (1.6.0)', _rawAt: 'new (1.6.0)', _rawStray: 'new (1.6.0)', _rawMark: 'new (1.6.0)', _rawEnd: 'new (1.6.0)',
 };
 // 1.3.4 (V3KTOR PR #20) and 1.4.0 (V3KTOR PR #21), as merged.
 const FROZEN = {
   'v3ktor_eng.html': { engine: '9263fb9f8d61c4fc', buildSessionData: '0e0c2f9375c45aed', shareBuild: '46165ff0ec8a53f7', loadOf: '8bfc3f4cf29fc107',
-    computeResults: 'd4b5cb93c89667b3', checkin: '0615597913ba9876', rest: '3d6632999bc40d5b', between: '1df51b82cfa01af2' },
+    computeResults: 'd4b5cb93c89667b3', checkin: '0615597913ba9876', rest: 'ff5301bf5eb0e1ec', between: '1df51b82cfa01af2' },
   'v3ktor_fr.html': { engine: 'ce22165dfa49b9bb', buildSessionData: '0e0c2f9375c45aed', shareBuild: '46165ff0ec8a53f7', loadOf: '5a71e602c11547ec',
-    computeResults: 'd4b5cb93c89667b3', checkin: '9a570cbd1a90e813', rest: 'ebe7b23627aa4608', between: '14f2310e592a01bb' },
+    computeResults: 'd4b5cb93c89667b3', checkin: '9a570cbd1a90e813', rest: 'eab967ce63ceec33', between: '14f2310e592a01bb' },
 };
 // Top-level functions by name (a second one of the same name gets #2), each up to the next top-level function, const, let or comment.
 function functions(lines) {
@@ -55,6 +56,18 @@ function functions(lines) {
     let k = m[1], c = 1; while (out[k] !== undefined) k = m[1] + '#' + (++c);
     out[k] = lines.slice(i, j).join('\n');
   });
+  return out;
+}
+// The lines the Hierarchy tab (1.7.0) adds or changes outside its functions: its CSS, its screen, its tab and view, its texts
+// and its block. tests/hierarchy.test.js checks what they hold.
+function hierarchyLines(lines) {
+  const out = new Set(), span = (a, b) => { if (a >= 0 && b >= a) for (let k = a; k <= b; k++) out.add(k); };
+  const at = p => lines.findIndex(l => l.startsWith(p)), atT = p => lines.findIndex(l => l.trim().startsWith(p));
+  span(at('/* hierarchy (1.7.0) */'), at('/* after-session check-in */') - 1);
+  span(at('<div class="sc" id="hi-screen"'), at('<div class="sc" id="ci-screen"') - 1);
+  span(atT('<button class="dashboard-tab" id="dash-tab-hier"'), atT('<button class="dashboard-tab" id="dash-tab-hier"'));
+  span(atT('<div class="dashboard-view" id="dash-view-hier"'), atT('<div class="dashboard-view" id="dash-view-hier"') + 2);
+  span(at('const HI_TXT='), at('// END HIERARCHY'));
   return out;
 }
 function block(lines, from, to) {
@@ -98,10 +111,11 @@ for (const file of Object.keys(FROZEN)) {
   for (const f of ['buildSessionData', 'shareBuild', 'loadOf']) ok(h16(F[f]) === X[f], T + f + ' is not as in 1.3.4');
   ok(h16(F.computeResults) === X.computeResults, T + 'computeResults (the session\'s numbers) is not as in 1.4.0');
   ok(h16(L.ci) === X.checkin, T + 'the check-in is not as in 1.4.0');
-  const rest = Object.keys(F).filter(n => !(n.split('#')[0] in CHANGED)).sort().map(n => n + '\n' + F[n]).join('\n');
+  const HI = n => /^_?hi[A-Z]|^renderHierarchy$/.test(n.split('#')[0]);   // the Hierarchy tab's own functions (1.7.0), all new
+  const rest = Object.keys(F).filter(n => !(n.split('#')[0] in CHANGED) && !HI(n)).sort().map(n => n + '\n' + F[n]).join('\n');
   ok(h16(rest) === X.rest, T + 'a function outside the list of changed ones moved');
   ok(Object.keys(CHANGED).every(n => n in F), T + 'every changed function is there');
-  ok(/APP_VERSION='1\.6\.0'/.test(L.html), T + 'version 1.6.0');
+  ok(/APP_VERSION='1\.([6-9]|\d\d)\./.test(L.html), T + 'version 1.6.0 or later');
   // where the log's raw values are taken
   ok(F.rec.includes('hold:inp.hold,on:Math.round(window._wt-_rawT0),xy:_rawXY(inp)}'), T + 'each answer keeps its hold, its clock and where it landed');
   ok(F.rec.includes("if(blocked){const _q=!!(dir&&currentWord&&_awaiting&&!_paused);if(_q)_queuedTap=dir;if(dir)_rawStray(_q?'q':'b',t0,_lastInput);_lastInput=null;return;}if(!currentWord||!_awaiting){if(dir)_rawStray('i',t0,_lastInput);return;}"), T + 'presses that answer nothing are logged, then dropped as before');
@@ -118,7 +132,8 @@ for (const file of Object.keys(FROZEN)) {
   const inFn = new Set(); lines.forEach((l, i) => { if (/^(?:async )?function [\w$]+\(/.test(l)) { let j = i + 1; while (j < lines.length && !/^(async )?function |^const |^let |^\/\/ /.test(lines[j])) j++; for (let k = i; k < j; k++) inFn.add(k); } });
   const r0 = lines.findIndex(l => l.startsWith('// PRESS-BY-PRESS LOG (1.5.0)')), r1 = lines.findIndex(l => l.startsWith('// END PRESS-BY-PRESS LOG'));
   const e0 = lines.findIndex(l => l.startsWith('// PRESS-BY-PRESS EVENTS (1.6.0)')), e1 = lines.findIndex(l => l.startsWith('// END PRESS-BY-PRESS EVENTS'));
-  const between = lines.filter((l, i) => !inFn.has(i) && !(i >= r0 && i <= r1) && !(i >= e0 && i <= e1) && l.trim() !== '' && !/^\s*\/\//.test(l) && !/APP_VERSION=|^const _CSV_HEADER|^let _rawT0=|^\s*if\(absDx>=40&&absDx>absDy\*1\.2\)|^\s*_lastInput=\{type:'tap',hold:Math\.round\(_evTime\(e\)-_tDown\)/.test(l));
+  const hiOut = hierarchyLines(lines);
+  const between = lines.filter((l, i) => !inFn.has(i) && !(i >= r0 && i <= r1) && !(i >= e0 && i <= e1) && !hiOut.has(i) && l.trim() !== '' && !/^\s*\/\//.test(l) && !/APP_VERSION=|^const _CSV_HEADER|^let _rawT0=|^\s*if\(absDx>=40&&absDx>absDy\*1\.2\)|^\s*_lastInput=\{type:'tap',hold:Math\.round\(_evTime\(e\)-_tDown\)/.test(l));
   ok(h16(between.join('\n')) === X.between, T + 'a top-level line outside the functions moved');
   ok(/_rawT0=nowMs\(\);_rawWall=Date\.now\(\);_rawDrops=\[\];/.test(F._launchCalibrationCore), T + 'clock origin set at launch');
   // nothing reads the log back: only these functions name it (misreadSet's own cache has a .raw of its own, as in 1.4.0)

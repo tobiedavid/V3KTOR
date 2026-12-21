@@ -161,6 +161,25 @@ Raw only, like 1.5.0: nothing about how a session is run, scored or read changes
 
 A 1.5.0 log (`raw_v` 1) still reads back as it was, without events. The two additions take about 1.2 KB a session on top of the 1.5.0 log's ~3 KB; when storage is full the whole log, events included, still goes before any word-by-word answers. Touches on the pause and break screens are not in the events, because those screens cover the answer field; a key pressed then is, as `b`.
 
+## The Hierarchy tab (1.7.0)
+
+A fourth dashboard tab, **HIERARCHY** (French **HIÉRARCHIE**). It opens after 3 saved sessions and holds three versus tests on the person's own words: the 20 they say yes to fastest (white background), the 20 they say no to fastest (black) and the 20 they answer slowest (light grey). Two words at a time, pick the one that weighs more. Before each test, a slider from worst day ever to best day ever, not set until touched, is needed to start.
+
+- **Which words** (rule `sel` 1): from the saved standard-mode sessions, each answer's time as a z against its own session (log ms, median and 1.4826 × MAD), cold answers only, misread answers and |z| > 3 left out. Yes test: words answered yes more often than no, by the median z of their yes answers, fastest 20. No test: the same for no. Slowest test: every word by the median z of all its answers, slowest 20. Ties by the word. Fewer than 20 uses what there is; fewer than 4 leaves that test closed.
+- **The pairs**: the next pair comes from binary insertion over the picks so far, about 62 picks for 20 words (69 at most). Each pair is shown inside a square zone in the middle of the screen; which word is on top, and both words' heights and sideways places, are random and logged. The app shows no ranking.
+- **What is saved**, under its own key (`tc_hier_en_v1`, French `tc_hier_fr_v1`), one record per test: the words as chosen, their insertion order, the slider (value 0 to 1000, touches, time to first touch), the screen and the square, and every pick: the top and bottom word, the word chosen, the decision time (from the frame both words appear to finger-down), the hold, when the pair appeared, the input, both words' places (thousandths of the square and of the screen), the gap between them and where the press landed. Presses outside the two words are kept as stray. A test stopped early keeps its picks. The engine, the session records, the baseline, the shared summary, the check-in and the session CSV never read it.
+- **Export**: EXPORT PICKS (CSV) in the tab gives one row per pick, per stray press, or one for a test with neither. The JSON backup carries the key like every other `tc_` key.
+- `tests/hierarchy.test.js` checks the word rule, the pairs, the record and the CSV; `tests/raw.test.js` checks that everything else is as it was.
+
+**Based on.** The combination is V3KTOR's own, not a published method: the same person's words, a fast yes or no first, then deliberate pairs, with the gap between the two read as the brake. Its parts come from:
+
+- Thurstone, L. L. (1927). A law of comparative judgment. *Psychological Review*, 34(4), 273–286. Comparing things two at a time instead of rating each alone.
+- Bradley, R. A., & Terry, M. E. (1952). Rank analysis of incomplete block designs: I. The method of paired comparisons. *Biometrika*, 39(3/4), 324–345. The standard way to turn pair wins into an order; the picks are saved for a reading like it, done later.
+- Moyer, R. S., & Landauer, T. K. (1967). Time required for judgements of numerical inequality. *Nature*, 215, 1519–1520. The distance effect: the closer two things are, the longer the choice takes. Why the decision time is kept.
+- Krajbich, I., Armel, C., & Rangel, A. (2010). Visual fixations and the computation and comparison of value in simple choice. *Nature Neuroscience*, 13(10), 1292–1298. The same for choices about value, and where attention goes tips the pick. Why the two words are placed at random.
+- Greenwald, A. G., McGhee, D. E., & Schwartz, J. L. K. (1998). Measuring individual differences in implicit cognition: The implicit association test. *Journal of Personality and Social Psychology*, 74(6), 1464–1480. Reaction time as a window on gut associations, apart from what people say.
+- Finn, A., & Louviere, J. J. (1992). Determining the appropriate response to evidence of public concern: The case of food safety. *Journal of Public Policy & Marketing*, 11(2), 12–25. Best-worst scaling: forced choices show priorities more clearly than rating scales.
+
 ## Updating the app
 
 Service worker uses **network-first** for HTML pages — users get the latest version every time they're online, no stale-version traps. Offline opens serve the last cached version.
