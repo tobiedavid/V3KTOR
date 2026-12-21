@@ -4858,7 +4858,7 @@ function _hiPick(tUp){
   const c=o.cur,d=o.down,rec=o.rec,S=rec.sq.s,f=v=>Math.round(v*1000);
   const vx=x=>Math.round(1000*(rec.sq.x+x*S)/innerWidth),vy=y=>Math.round(1000*(rec.sq.y+y*S)/innerHeight);
   rec.picks.push({top:c.top,bot:c.bot,w:d.w,rt:Math.max(0,Math.round(d.t-o.shown)),hold:tUp!=null&&d.input!=='k'?Math.max(0,Math.round(tUp-d.t)):null,
-    at:Math.round(o.shown-o.t0),in:d.input,tx:f(c.xt),ty:f(c.yt),bx:f(c.xb),by:f(c.yb),gap:f(c.yb-c.yt),tvx:vx(c.xt),tvy:vy(c.yt),bvx:vx(c.xb),bvy:vy(c.yb),
+    at:Math.round(o.shown-o.t0),in:d.input,tx:f(c.xt),ty:f(c.yt),bx:f(c.xb),by:f(c.yb),gap:f(c.yb)-f(c.yt),tvx:vx(c.xt),tvy:vy(c.yt),bvx:vx(c.xb),bvy:vy(c.yb),
     px:d.x!=null?Math.round(1000*d.x/innerWidth):null,py:d.y!=null?Math.round(1000*d.y/innerHeight):null,up:d.end||null});
   o.down=null;o.cur=null;_hiStore();
   ['hi-a','hi-b'].forEach(id=>{const el=document.getElementById(id);el.style.visibility='hidden';});
