@@ -39,7 +39,7 @@ const CHANGED = {
   _mouseRec: '1.6.0: a mouse press keeps where it landed',
   switchDashboardTab: '1.7.0: the Hierarchy tab (tests/hierarchy.test.js)',
   navBack: '1.7.0: Back and Escape stop a running versus test (tests/hierarchy.test.js)',
-  swipeBackHandler: '1.7.0: a left swipe does nothing during a versus test (tests/hierarchy.test.js)',
+  swipeBackHandler: '1.7.0: a left swipe does nothing during a versus test; 1.7.1: one step back in the TEST choice screen (tests/hierarchy.test.js)',
   rawEvents: 'new (1.6.0)', _rawXY: 'new (1.6.0)', _rawXYs: 'new (1.6.0)', _rawAt: 'new (1.6.0)', _rawStray: 'new (1.6.0)', _rawMark: 'new (1.6.0)', _rawEnd: 'new (1.6.0)',
 };
 // 1.3.4 (V3KTOR PR #20) and 1.4.0 (V3KTOR PR #21), as merged.
@@ -66,7 +66,7 @@ function hierarchyLines(lines) {
   const out = new Set(), span = (a, b) => { if (a >= 0 && b >= a) for (let k = a; k <= b; k++) out.add(k); };
   const at = p => lines.findIndex(l => l.startsWith(p)), atT = p => lines.findIndex(l => l.trim().startsWith(p));
   span(at('/* hierarchy (1.7.0) */'), at('/* after-session check-in */') - 1);
-  span(at('<div class="sc" id="hi-screen"'), at('<div class="sc" id="ci-screen"') - 1);
+  span(at('<div class="sc" id="hi-choice"'), at('<div class="sc" id="ci-screen"') - 1);
   span(atT('<button class="dashboard-tab" id="dash-tab-hier"'), atT('<button class="dashboard-tab" id="dash-tab-hier"'));
   span(atT('<div class="dashboard-view" id="dash-view-hier"'), atT('<div class="dashboard-view" id="dash-view-hier"') + 2);
   span(at('const HI_TXT='), at('// END HIERARCHY'));
@@ -135,7 +135,9 @@ for (const file of Object.keys(FROZEN)) {
   const r0 = lines.findIndex(l => l.startsWith('// PRESS-BY-PRESS LOG (1.5.0)')), r1 = lines.findIndex(l => l.startsWith('// END PRESS-BY-PRESS LOG'));
   const e0 = lines.findIndex(l => l.startsWith('// PRESS-BY-PRESS EVENTS (1.6.0)')), e1 = lines.findIndex(l => l.startsWith('// END PRESS-BY-PRESS EVENTS'));
   const hiOut = hierarchyLines(lines);
-  const between = lines.filter((l, i) => !inFn.has(i) && !(i >= r0 && i <= r1) && !(i >= e0 && i <= e1) && !hiOut.has(i) && l.trim() !== '' && !/^\s*\/\//.test(l) && !/APP_VERSION=|^const _CSV_HEADER|^let _rawT0=|^\s*if\(absDx>=40&&absDx>absDy\*1\.2\)|^\s*_lastInput=\{type:'tap',hold:Math\.round\(_evTime\(e\)-_tDown\)/.test(l));
+  // 1.7.1: the home menu's TEST button opens the choice screen (word session or Hierarchy); the only change to that line
+  ok(lines.filter(l => l === '    <button class="sbtn" onclick="hiChoiceOpen()">TEST</button>').length === 1 && !lines.some(l => l.includes('onclick="startFromMenu()"')), T + 'TEST opens the choice screen');
+  const between = lines.map(l => l === '    <button class="sbtn" onclick="hiChoiceOpen()">TEST</button>' ? '    <button class="sbtn" onclick="startFromMenu()">TEST</button>' : l).filter((l, i) => !inFn.has(i) && !(i >= r0 && i <= r1) && !(i >= e0 && i <= e1) && !hiOut.has(i) && l.trim() !== '' && !/^\s*\/\//.test(l) && !/APP_VERSION=|^const _CSV_HEADER|^let _rawT0=|^\s*if\(absDx>=40&&absDx>absDy\*1\.2\)|^\s*_lastInput=\{type:'tap',hold:Math\.round\(_evTime\(e\)-_tDown\)/.test(l));
   ok(h16(between.join('\n')) === X.between, T + 'a top-level line outside the functions moved');
   ok(/_rawT0=nowMs\(\);_rawWall=Date\.now\(\);_rawDrops=\[\];/.test(F._launchCalibrationCore), T + 'clock origin set at launch');
   // nothing reads the log back: only these functions name it (misreadSet's own cache has a .raw of its own, as in 1.4.0)
