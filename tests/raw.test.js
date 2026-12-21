@@ -76,7 +76,7 @@ function hierarchyLines(lines) {
 // below) their font, size, spacing, corners and padding are taken out, and a rule left with nothing else drops out. So
 // nothing that lays out, shows or hides anything a session uses can change unseen. The Hierarchy's own block is left out.
 const LOOK = /^(font-family|font-size|letter-spacing|border-radius|padding)$/;
-const LOOK_SEL = new Set(['.mood-go', '.mood-skip', '.mood-step', '.mood-tag', '.ci-band', '.del-btn', '.ws-mis', '#saved-clear,#saved-restore']);
+const LOOK_SEL = new Set(['.mood-go', '.mood-skip', '.mood-step', '.mood-tag', '.ci-band', '.del-btn', '.ws-mis', '#saved-clear,#saved-restore', '#bk-set']);
 function cssCore(lines) {
   const a = lines.findIndex(l => l === '<style>'), b = lines.findIndex(l => l === '</style>'), hi = hierarchyLines(lines);
   const css = lines.slice(a + 1, b).filter((l, i) => !hi.has(a + 1 + i)).join('\n');

@@ -163,7 +163,7 @@ A 1.5.0 log (`raw_v` 1) still reads back as it was, without events. The two addi
 
 ## One look across the app (1.7.2)
 
-Every action button is in Bebas Neue capitals with square corners, like the home menu: the mood screen's BEGIN, SKIP and GOT IT, the check-in's DONE, SKIP, ADD and SOMETHING HAPPENED, the Hierarchy's START and BACK, DELETE THIS SESSION, the word sheet's misread mark, CLEAR HISTORY and RESTORE; the mood faces, tags and sleep bands have square corners too. Small grey captions stay in JetBrains Mono, like the line under V3KTOR on the home menu. The Hierarchy test has the word session's two-bar pause button and paused screen in place of QUIT. Only how text and buttons look changed: `tests/raw.test.js` checks that the whole stylesheet is as before, except font, size, spacing, corners and padding on the buttons listed there.
+Every action button is in Bebas Neue capitals with square corners, like the home menu: the mood screen's BEGIN, SKIP and GOT IT, the check-in's DONE, SKIP, ADD and SOMETHING HAPPENED, the Hierarchy's START and BACK, DELETE THIS SESSION, the word sheet's misread mark, CLEAR HISTORY and RESTORE; the line under the break countdown keeps to the screen on a phone (its spacing scales); the mood faces, tags and sleep bands have square corners too. Small grey captions stay in JetBrains Mono, like the line under V3KTOR on the home menu. The Hierarchy test has the word session's two-bar pause button and paused screen in place of QUIT. Only how text and buttons look changed: `tests/raw.test.js` checks that the whole stylesheet is as before, except font, size, spacing, corners and padding on the buttons listed there.
 
 ## The Hierarchy tab (1.7.0)
 
