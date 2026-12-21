@@ -53,7 +53,7 @@ for (const file of ['v3ktor_eng.html', 'v3ktor_fr.html']) {
   // wiring
   ok(html.includes(`<button class="dashboard-tab" id="dash-tab-hier" onclick="switchDashboardTab('hier')">`) && html.includes('<div class="racine-content" id="hier-content"></div>'), T + 'tab and view in the dashboard');
   ok(html.includes("  ['baseline','calib','log','hier'].forEach(t=>{") && html.includes("else if(tab==='hier'){renderHierarchy();}"), T + 'the tab switches and renders');
-  ok(html.includes('/* hierarchy (1.7.0) */\n.dashboard-tabs .dashboard-tab{min-width:0;font-size:clamp('), T + 'the tab text rule outranks the original .dashboard-tab rule (four tabs fit a small phone)');
+  ok(html.includes('/* hierarchy (1.7.0) */\n.dashboard-tabs .dashboard-tab{min-width:0;padding:14px 2px;font-size:clamp('), T + 'the tab text rule outranks the original .dashboard-tab rule (four tabs fit a small phone)');
   ok(html.includes("function navBack(){\n  const m=document.getElementById('v3k-modal');if(m&&m.classList.contains('show')){const c=document.getElementById('v3k-modal-cancel');if(c)c.click();return true;}\n  if(hiIsOpen()){hiBack();return true;}\n"), T + 'Back and Escape go to the test first (after an open question box)');
   ok(html.includes('function swipeBackHandler(){\n  if(hiIsOpen())return true;\n'), T + 'a left swipe does nothing while the test screen is up');
   ok(html.includes("k=done.filter(r=>r.type===t&&r.end==='done').length"), T + 'the count on a test button counts finished tests only');
