@@ -6,7 +6,8 @@
 //     most 69 picks for 20 words (about 62 on average), and nothing but the picks is needed to know where a test stands;
 //   · a test's record keeps every pick and stray press raw, under its own key, never in the sessions;
 //   · the CSV has one row per pick, per stray press, per event (screen hidden/shown, size change), or one for a test with none;
-//   · it opens only after 3 saved sessions; the tab is wired into the dashboard; the four tabs' text can shrink on a small phone;
+//   · it opens only after 3 saved sessions; TEST on the home menu opens a choice (word session, or the Hierarchy tests); the
+//     dashboard tab shows the order each test's picks came to (hiOrder, the same replay a later reading would do); the four tabs' text can shrink on a small phone;
 //   · Back and Escape stop a running test and a left swipe does nothing (the dashboard behind it stays); a stopped test is
 //     not counted as done;
 //   · English and French run the same code, with the same texts' keys and the same citations.
@@ -27,7 +28,7 @@ function load(file) {
   const pre = 'var localStorage=__ls,__S=[],__mr={},CFG={privacy:true},LS_KEY=__key,APP_VERSION="t",innerWidth=400,innerHeight=800;' +
     'function baselineSessions(){return __S.filter(s=>s.mode!=="pressure");}function misreadSet(ts){return new Set(__mr[ts]||[]);}function esc(s){return String(s);}' +
     'function nowMs(){return 0;}function fmtLocal(){return "2026-12-21 10:00";}function _csvEscape(v){if(v===null||v===undefined)return"";const s=String(v);return /[",\\r\\n]/.test(s)?\'"\'+s.replace(/"/g,\'""\')+\'"\':s;}';
-  const post = '\nreturn {hiPickWords,hiNext,hiAvailable,hiCSV,hiLoad,hiSave,HI_KEY,HI_TXT,HI_CITES,HI_CSV_COLS,HI_MIN_SESSIONS,set:(S,mr)=>{__S=S;__mr=mr||{};}};';
+  const post = '\nreturn {hiPickWords,hiNext,hiAvailable,hiCSV,hiLoad,hiSave,hiOrder,HI_KEY,HI_TXT,HI_CITES,HI_CSV_COLS,HI_MIN_SESSIONS,set:(S,mr)=>{__S=S;__mr=mr||{};}};';
   const api = new Function('__ls', '__key', pre + lines.slice(a, b + 1).join('\n') + post)(ls, file === 'v3ktor_fr.html' ? 'tc_fr_v3' : 'tc_en_v3');
   return { html, lines, api, ls, block: lines.slice(a + 1, b + 1).join('\n') };
 }
@@ -49,7 +50,7 @@ const L = {};
 for (const file of ['v3ktor_eng.html', 'v3ktor_fr.html']) {
   const T = file + ': ', { html, lines, api, ls } = L[file] = load(file);
   ok(api.HI_KEY === (file === 'v3ktor_fr.html' ? 'tc_hier_fr_v1' : 'tc_hier_en_v1'), T + 'its own store key, a tc_ key apart from the sessions');
-  ok(/APP_VERSION='1\.7\.0'/.test(html), T + 'version 1.7.0');
+  ok(/APP_VERSION='1\.7\.1'/.test(html), T + 'version 1.7.1');
   // wiring
   ok(html.includes(`<button class="dashboard-tab" id="dash-tab-hier" onclick="switchDashboardTab('hier')">`) && html.includes('<div class="racine-content" id="hier-content"></div>'), T + 'tab and view in the dashboard');
   ok(html.includes("  ['baseline','calib','log','hier'].forEach(t=>{") && html.includes("else if(tab==='hier'){renderHierarchy();}"), T + 'the tab switches and renders');
@@ -58,6 +59,10 @@ for (const file of ['v3ktor_eng.html', 'v3ktor_fr.html']) {
   ok(html.includes('function swipeBackHandler(){\n  if(hiIsOpen())return true;\n'), T + 'a left swipe does nothing while the test screen is up');
   ok(html.includes("k=done.filter(r=>r.type===t&&r.end==='done').length"), T + 'the count on a test button counts finished tests only');
   ok(/\.hi-word\{[^}]*touch-action:none;/.test(html), T + 'a finger that moves while holding a word keeps the press');
+  ok(html.includes('    <button class="sbtn" onclick="hiChoiceOpen()">TEST</button>') && html.includes('<div class="sc" id="hi-choice" style="display:none"><div class="menu-wrap" id="hi-choice-wrap"></div></div>'), T + 'TEST opens the choice screen, laid out like the home menu');
+  ok(html.includes("function hiChoiceWord(){hiChoiceClose();startFromMenu();}"), T + 'WORD SESSION starts the usual session, as TEST did before');
+  ok(html.includes('function swipeBackHandler(){\n  if(hiIsOpen())return true;\n  if(hiChoiceOpenNow()){hiChoiceBack();return true;}\n'), T + 'Back, Escape and the swipe go one step back in the choice screen');
+  ok(!/no ranking/i.test(api.HI_TXT.intro) && !/aucun classement/i.test(api.HI_TXT.intro), T + 'the intro no longer says no ranking is shown');
   ok(html.includes('<div class="sc" id="hi-screen" style="display:none">') && /#hi-screen\.hi-no\{background:#000;/.test(html) && /#hi-screen\.hi-yes\{background:#f2f2ea;/.test(html) && /#hi-screen\.hi-slow\{background:#c8c8c2;/.test(html), T + 'no test black, yes test white, slowest light grey');
   // locked before 3 sessions
   api.set(sessions(2)); ok(!api.hiAvailable().open && api.HI_MIN_SESSIONS === 3, T + 'locked with 2 sessions');
@@ -87,6 +92,7 @@ for (const file of ['v3ktor_eng.html', 'v3ktor_fr.html']) {
     const sorted = [order[0]]; let k = 1, lo = 0, hi = 1, p = 0;
     while (k < order.length) { if (lo >= hi) { sorted.splice(lo, 0, order[k]); k++; lo = 0; hi = sorted.length; continue; } const mid = (lo + hi) >> 1; if (picks[p].w === order[k]) hi = mid; else lo = mid + 1; p++; }
     same(T + 'the order recovered', sorted, words.slice().sort((a, b) => value[b] - value[a]));
+    same(T + 'the order the dashboard shows is the same', api.hiOrder({ order, picks }), sorted);
   }
   { const m = counts.reduce((t, x) => t + x, 0) / counts.length; ok(m > 55 && m < 66, T + 'about 62 picks on average: ' + m); }
   // a pair is always two different words of the test
