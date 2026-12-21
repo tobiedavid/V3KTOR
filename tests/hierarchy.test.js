@@ -93,6 +93,7 @@ for (const file of ['v3ktor_eng.html', 'v3ktor_fr.html']) {
     while (k < order.length) { if (lo >= hi) { sorted.splice(lo, 0, order[k]); k++; lo = 0; hi = sorted.length; continue; } const mid = (lo + hi) >> 1; if (picks[p].w === order[k]) hi = mid; else lo = mid + 1; p++; }
     same(T + 'the order recovered', sorted, words.slice().sort((a, b) => value[b] - value[a]));
     same(T + 'the order the dashboard shows is the same', api.hiOrder({ order, picks }), sorted);
+    if (trial === 0) { same(T + 'odd records: no order, no picks, a stopped test', [api.hiOrder({}), api.hiOrder({ order: ['a', 'b'] }), api.hiOrder({ order, picks: picks.slice(0, 3) }).length < 20, api.hiOrder({ order: ['a', 'b'], picks: [null] })], [[], ['a'], true, ['a']]); }
   }
   { const m = counts.reduce((t, x) => t + x, 0) / counts.length; ok(m > 55 && m < 66, T + 'about 62 picks on average: ' + m); }
   // a pair is always two different words of the test

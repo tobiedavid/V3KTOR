@@ -167,7 +167,9 @@ html,body,input,button,textarea{font-variant-numeric:lining-nums;-webkit-font-fe
 .hi-export{display:block;margin:18px auto 0}
 .hi-export:disabled{opacity:.4;cursor:default}
 #hi-screen{z-index:250;padding:0}
-#hi-choice{background:#050508;z-index:150;overflow-y:auto}
+#hi-choice{background:#050508;z-index:150;overflow-y:auto;justify-content:flex-start}
+#hi-choice-wrap{margin:auto 0}
+#hi-choice .sbtn{padding:13px 12px;letter-spacing:clamp(3px,1.4vw,8px)}
 #hi-choice .racine-menu-btn:disabled{opacity:.4;cursor:default}
 #hi-choice .hi-test{max-width:300px}
 .hi-order{width:100%;max-width:340px;margin:0 auto 14px;padding:14px 16px;border-radius:2px;box-sizing:border-box}
@@ -178,6 +180,7 @@ html,body,input,button,textarea{font-variant-numeric:lining-nums;-webkit-font-fe
 .hi-order-meta{font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:1px;opacity:.75;text-align:center;margin:4px 0 10px;line-height:1.6}
 .hi-order ol{margin:0;padding:0;list-style:none;columns:2;column-gap:14px}
 .hi-order li{font-family:'Bebas Neue',sans-serif;font-size:17px;letter-spacing:2px;line-height:1.55;break-inside:avoid;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media (max-width:380px){.hi-order ol{columns:1}}
 .hi-rank{display:inline-block;min-width:26px;font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:0;opacity:.6}
 #hi-screen.hi-yes{background:#f2f2ea;color:#0b0b0b}
 #hi-screen.hi-no{background:#000;color:#e8e8e0}
@@ -4789,26 +4792,27 @@ function hiAvailable(){
 function renderHierarchy(){
   const el=document.getElementById('hier-content');if(!el)return;hiInit();
   if(!CFG.privacy){el.innerHTML=`<div class="calib-state" style="color:rgba(255,255,255,.5)">${esc(HI_TXT.nostore)}</div>`;return;}
-  const av=hiAvailable(),done=hiLoad();
-  if(!av.open){el.innerHTML=`<div class="racine-locked-title">${esc(HI_TXT.title)}</div><div class="racine-locked-text">${esc(HI_TXT.locked.replace('{n}',HI_MIN_SESSIONS))}</div><div class="calib-sub">${esc(HI_TXT.progress.replace('{n}',av.n).replace('{m}',HI_MIN_SESSIONS))}</div>`;return;}
+  const av=hiAvailable(),done=hiLoad().filter(r=>r&&typeof r==='object'&&Array.isArray(r.picks));
+  const lock=`<div class="racine-locked-title">${esc(HI_TXT.title)}</div><div class="racine-locked-text">${esc(HI_TXT.locked.replace('{n}',HI_MIN_SESSIONS))}</div><div class="calib-sub" style="margin-bottom:22px">${esc(HI_TXT.progress.replace('{n}',av.n).replace('{m}',HI_MIN_SESSIONS))}</div>`;
+  if(!av.open&&!done.length){el.innerHTML=lock;return;}  // with tests saved, their orders and the export stay reachable while locked
   // each test: the last one finished, its order rebuilt from its picks (a stopped test has no full order and is left out here)
   const card=t=>{const r=done.filter(x=>x.type===t&&x.end==='done').sort((a,b)=>b.t-a.t)[0];
     if(!r)return `<div class="hi-order hi-order-${t}"><div class="hi-order-name">${esc(HI_TXT.tests[t])}</div><div class="hi-order-meta">${esc(HI_TXT.none)}</div></div>`;
     const o=hiOrder(r),d=r.slider&&r.slider.v!=null?(Math.round(r.slider.v/10)/10).toFixed(1):'–';
     const meta=HI_TXT.meta.replace('{date}',fmtLocal(r.t).slice(0,16)).replace('{d}',d).replace('{n}',r.ns!=null?r.ns:'–');
     return `<div class="hi-order hi-order-${t}"><div class="hi-order-name">${esc(HI_TXT.tests[t])}</div><div class="hi-order-meta">${esc(meta)}</div><ol>${o.map((w,i)=>`<li><span class="hi-rank">${i+1}</span>${esc(w.toUpperCase())}</li>`).join('')}</ol></div>`;};
-  el.innerHTML=`<div class="calib-text" style="margin-top:0;margin-bottom:22px">${esc(HI_TXT.orderIntro)}</div>${HI_TYPES.map(card).join('')}`+
+  el.innerHTML=(av.open?'':lock)+`<div class="calib-text" style="margin-top:0;margin-bottom:22px">${esc(HI_TXT.orderIntro)}</div>${HI_TYPES.map(card).join('')}`+
     `<button type="button" class="outro-btn outro-btn-secondary hi-export" onclick="hiExport()" ${done.length?'':'disabled'}>${esc(HI_TXT.export)}</button>`+
     `<div class="calib-sub" style="margin-top:12px">${esc(HI_TXT.stays)}</div>`+
     `<div class="hi-credits"><div class="hi-credits-title">${esc(HI_TXT.basedOn)}</div>${HI_CITES.map((c,i)=>`<div class="hi-cite"><span class="hi-cite-ref">${esc(c)}</span> ${esc(HI_TXT.cites[i])}</div>`).join('')}<div class="hi-cite">${esc(HI_TXT.own)}</div></div>`;
 }
 // the order a test's picks come to: binary insertion replayed over its order, the word that weighed most first
 function hiOrder(r){
-  const order=r.order||[],picks=r.picks||[];if(!order.length)return[];
+  const order=Array.isArray(r.order)?r.order.map(String):[],picks=Array.isArray(r.picks)?r.picks:[];if(!order.length)return[];
   const sorted=[order[0]];let k=1,lo=0,hi=1,p=0;
   while(k<order.length){
     if(lo>=hi){sorted.splice(lo,0,order[k]);k++;lo=0;hi=sorted.length;continue;}
-    if(p>=picks.length)break;
+    if(p>=picks.length||!picks[p])break;
     const mid=(lo+hi)>>1;if(picks[p].w===order[k])hi=mid;else lo=mid+1;p++;
   }
   return sorted;
