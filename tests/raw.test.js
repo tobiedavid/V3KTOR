@@ -45,9 +45,9 @@ const CHANGED = {
 // 1.3.4 (V3KTOR PR #20) and 1.4.0 (V3KTOR PR #21), as merged; between and css from main after Claude's code note (#22) and 1.7.1, with the stylesheet's lines checked by css only (1.7.2).
 const FROZEN = {
   'v3ktor_eng.html': { engine: '9263fb9f8d61c4fc', buildSessionData: '0e0c2f9375c45aed', shareBuild: '46165ff0ec8a53f7', loadOf: '8bfc3f4cf29fc107',
-    computeResults: 'd4b5cb93c89667b3', checkin: '0615597913ba9876', rest: '04f6d738582b6658', between: '6ef462e7b537f41f', css: '054dac68f80aac9b' },
+    computeResults: 'd4b5cb93c89667b3', checkin: '0615597913ba9876', rest: '04f6d738582b6658', between: '6ef462e7b537f41f', css: '3b4a423404c1a7ac' },
   'v3ktor_fr.html': { engine: 'ce22165dfa49b9bb', buildSessionData: '0e0c2f9375c45aed', shareBuild: '46165ff0ec8a53f7', loadOf: '5a71e602c11547ec',
-    computeResults: 'd4b5cb93c89667b3', checkin: '9a570cbd1a90e813', rest: '22e9b335c4b77667', between: '0ff133f41cfa2c96', css: '054dac68f80aac9b' },
+    computeResults: 'd4b5cb93c89667b3', checkin: '9a570cbd1a90e813', rest: '22e9b335c4b77667', between: '0ff133f41cfa2c96', css: '2f7ac422e993699a' },
 };
 // Top-level functions by name (a second one of the same name gets #2), each up to the next top-level function, const, let or comment.
 function functions(lines) {
@@ -72,14 +72,16 @@ function hierarchyLines(lines) {
   span(at('const HI_TXT='), at('// END HIERARCHY'));
   return out;
 }
-// The stylesheet, as rules, with the properties that only change how text and buttons look taken out (1.7.2 brought every
-// screen's buttons to one look). What is left (layout, display, visibility, position, colours, sizes of boxes) must be as in
-// 1.4.0, so a style change can't hide or move anything a session uses. The Hierarchy's own block is left out, as above.
+// The stylesheet, whole (at-rules included), as it was, except that for the buttons 1.7.2 brought to one look (listed
+// below) their font, size, spacing, corners and padding are taken out, and a rule left with nothing else drops out. So
+// nothing that lays out, shows or hides anything a session uses can change unseen. The Hierarchy's own block is left out.
 const LOOK = /^(font-family|font-size|letter-spacing|border-radius|padding)$/;
+const LOOK_SEL = new Set(['.mood-go', '.mood-skip', '.mood-step', '.mood-tag', '.ci-band', '.del-btn', '.ws-mis', '#saved-clear,#saved-restore']);
 function cssCore(lines) {
   const a = lines.findIndex(l => l === '<style>'), b = lines.findIndex(l => l === '</style>'), hi = hierarchyLines(lines);
   const css = lines.slice(a + 1, b).filter((l, i) => !hi.has(a + 1 + i)).join('\n');
-  return [...css.matchAll(/([^{}]*)\{([^{}]*)\}/g)].map(m => m[1].trim() + '{' + m[2].split(';').filter(d => !LOOK.test(d.slice(0, d.indexOf(':')).trim())).join(';') + '}').join('\n');
+  return css.replace(/([^{}]*)\{([^{}]*)\}/g, (m, sel, body) => { const s = sel.trim(); if (!LOOK_SEL.has(s)) return s + '{' + body + '}';
+    const rest = body.split(';').filter(d => d.trim() && !LOOK.test(d.slice(0, d.indexOf(':')).trim())).join(';'); return rest ? s + '{' + rest + '}' : ''; }).replace(/\s+/g, ' ');
 }
 function styleLines(lines) { const a = lines.findIndex(l => l === '<style>'), b = lines.findIndex(l => l === '</style>'), out = new Set(); for (let k = a; k <= b; k++) out.add(k); return out; }
 function block(lines, from, to) {
