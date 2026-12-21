@@ -132,13 +132,13 @@ The CSV export adds, at the end of each row: `session_start` (when the word part
 
 Nothing about how a session is run, scored or read changes. The engine, the results, the baseline, the shared summary and the check-in are byte for byte as in 1.4.0 (`tests/raw.test.js` checks it, function by function). What changes is how much of what was already measured is kept and exported.
 
-**The press-by-press log.** Each saved session now carries `raw: {v, t0, log}`: one entry for every word served, in the order served, as recorded. Warm-up words, the word left unanswered, queued taps and a word dropped at a pause are all in it; which of them a reading leaves out is decided later, in scoring, never in the record. `t0` is the session's clock origin (wall clock, when the word part was launched). `log` is entries separated by `|`, each `word:answer:rt:hold:input:on:engine:flags`:
+**The press-by-press log.** Each saved session now carries `raw: {v, t0, log}`: one entry for every word served, in the order served, as recorded. Warm-up words, the word left unanswered, queued taps and a word dropped at a pause (or left on screen when the session is ended from the pause screen) are all in it; the eight thumb-check arrows are not words and are not in it; which of them a reading leaves out is decided later, in scoring, never in the record. `t0` is the session's clock origin (wall clock, when the word part was launched). `log` is entries separated by `|`, each `word:answer:rt:hold:input:on:engine:flags`:
 
 - `answer` `p` (yes), `n` (no), empty (no answer: timed out, or dropped at a pause)
 - `rt` milliseconds from the word's clock start to finger-down, as the app recorded it; empty with no answer; a queued tap's is synthetic
-- `hold` milliseconds the finger stayed on the glass, touch to lift (taps only; empty for mouse and keys). Until 1.4.0 only the session's medians were kept.
+- `hold` milliseconds the finger stayed on the glass, touch to lift (taps only; empty for mouse, keys and queued taps). Until 1.4.0 only the session's medians were kept.
 - `input` `t` tap, `m` mouse, `k` key
-- `on` milliseconds from `t0` to this word's clock start, so the time between words, the breaks and the pauses can be read; empty for a word dropped before its clock started
+- `on` milliseconds from `t0` to this word's clock start, so the time between words, the breaks and the pauses can be read (it runs on the page's own clock, which may not count time while the phone sleeps); empty for a word dropped before its clock started
 - `engine` why the engine served the word (`q a l v f`), empty for a cold word
 - `flags` `b` first word after a break, `q` queued tap, `x` dropped at a pause
 

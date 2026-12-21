@@ -2,7 +2,7 @@
 // It adds raw data and changes nothing else (the data rules: raw data is never touched; the engine adapts what it asks, never how
 // it reads the answer; interpretation lives only in the formula on top; always export all the raw data). Checks:
 //   · the engine, the saved session record, the shared summary and the load classes are byte for byte as in 1.3.4, and the
-//     results (computeResults), the check-in and every other function in the file are byte for byte as in 1.4.0, except the
+//     results (computeResults), the check-in, every other function and every top-level line are byte for byte as in 1.4.0, except the
 //     ones this change has to touch (listed in CHANGED below, each with its reason);
 //   · the press-by-press log has one entry per word served, in the order served, warm-ups, queued taps, unanswered words and
 //     words dropped at a pause included, with the hold and the clock of each answer;
@@ -31,14 +31,15 @@ const CHANGED = {
   _csvToSessions: 'reads the new columns back',
   importFromClipboard: 'keeps SESSION_CAP sessions on import, not 200',
   handleImportCSVFile: 'keeps SESSION_CAP sessions on import, not 200',
+  pauseToResults: 'ending early from the pause screen logs the word that was on screen as dropped',
   _rawDrop: 'new', rawLog: 'new',
 };
 // 1.3.4 (V3KTOR PR #20) and 1.4.0 (V3KTOR PR #21), as merged.
 const FROZEN = {
   'v3ktor_eng.html': { engine: '9263fb9f8d61c4fc', buildSessionData: '0e0c2f9375c45aed', shareBuild: '46165ff0ec8a53f7', loadOf: '8bfc3f4cf29fc107',
-    computeResults: 'd4b5cb93c89667b3', checkin: '0615597913ba9876', rest: '077b0be8e3aa0781' },
+    computeResults: 'd4b5cb93c89667b3', checkin: '0615597913ba9876', rest: '5177abe059739962', between: 'a39e61f5e989dc9d' },
   'v3ktor_fr.html': { engine: 'ce22165dfa49b9bb', buildSessionData: '0e0c2f9375c45aed', shareBuild: '46165ff0ec8a53f7', loadOf: '5a71e602c11547ec',
-    computeResults: 'd4b5cb93c89667b3', checkin: '9a570cbd1a90e813', rest: 'f9b3ecd7ea293683' },
+    computeResults: 'd4b5cb93c89667b3', checkin: '9a570cbd1a90e813', rest: 'b7b55bdf6f60444b', between: '0df5830250175901' },
 };
 // Top-level functions by name (a second one of the same name gets #2), each up to the next top-level function, const, let or comment.
 function functions(lines) {
@@ -57,7 +58,7 @@ function block(lines, from, to) {
 }
 function storage(limit) {
   const m = new Map();
-  return { getItem: k => m.has(k) ? m.get(k) : null, removeItem: k => m.delete(k),
+  return { getItem: k => m.has(k) ? m.get(k) : null, removeItem: k => m.delete(k), seed: (k, v) => m.set(k, String(v)),
     setItem: (k, v) => { v = String(v); if (limit && v.length > limit) { const e = new Error('quota'); e.name = 'QuotaExceededError'; throw e; } m.set(k, v); } };
 }
 function load(file) {
@@ -98,17 +99,24 @@ for (const file of Object.keys(FROZEN)) {
   // where the log's raw values are taken
   ok(F.rec.includes('hold:inp.hold,on:Math.round(window._wt-_rawT0)}'), T + 'each answer keeps its hold and its clock');
   ok(F.showResults.includes('_lastSessionData=buildSessionData(R);try{_lastSessionData.raw=rawLog();}catch(e){}'), T + 'log attached after the record is built');
-  ok(F.resumeTest.includes('_rawDrop(currentWord[0],window._wt)') && F.renderWord.includes('_rawDrop(currentWord[0],null)'), T + 'pause drops logged');
+  ok(F.resumeTest.includes('_pausedDrops++;if(!_motor.active)_rawDrop(currentWord[0],window._wt);') && F.renderWord.includes('_rawDrop(currentWord[0],null)'), T + 'pause drops logged, never the thumb-check arrow');
+  ok(F.pauseToResults.startsWith('function pauseToResults(){if(_awaiting&&currentWord&&!_motor.active)_rawDrop(currentWord[0],window._wt);'), T + 'ending early from the pause logs the word on screen');
+  ok(F.saveSession.includes('attempt<=2*s.length;'), T + 'storage full: enough tries to strip every log and every answer list');
+  // top-level lines outside functions (listeners, consts, lets) are as in 1.4.0 but for the version, the CSV header and the clock origin
+  const inFn = new Set(); lines.forEach((l, i) => { if (/^(?:async )?function [\w$]+\(/.test(l)) { let j = i + 1; while (j < lines.length && !/^(async )?function |^const |^let |^\/\/ /.test(lines[j])) j++; for (let k = i; k < j; k++) inFn.add(k); } });
+  const r0 = lines.findIndex(l => l.startsWith('// PRESS-BY-PRESS LOG (1.5.0)')), r1 = lines.findIndex(l => l.startsWith('// END PRESS-BY-PRESS LOG'));
+  const between = lines.filter((l, i) => !inFn.has(i) && !(i >= r0 && i <= r1) && l.trim() !== '' && !/^\s*\/\//.test(l) && !/APP_VERSION=|^const _CSV_HEADER|^let _rawT0=/.test(l));
+  ok(h16(between.join('\n')) === X.between, T + 'a top-level line outside the functions moved');
   ok(/_rawT0=nowMs\(\);_rawWall=Date\.now\(\);_rawDrops=\[\];/.test(F._launchCalibrationCore), T + 'clock origin set at launch');
   // nothing reads the log back: only these functions name it (misreadSet's own cache has a .raw of its own, as in 1.4.0)
-  const USERS = ['misreadSet', 'saveSession', '_launchCalibrationCore', 'resumeTest', 'renderWord', 'rec', '_rawDrop', 'rawLog', 'showResults', '_sessionsToCSV', '_csvToSessions'];
+  const USERS = ['misreadSet', 'saveSession', '_launchCalibrationCore', 'resumeTest', 'pauseToResults', 'renderWord', 'rec', '_rawDrop', 'rawLog', 'showResults', '_sessionsToCSV', '_csvToSessions'];
   ok(Object.keys(F).filter(n => /\.raw\b|rawLog\(|_rawDrop|_raw(T0|Wall)\b/.test(F[n])).sort().join() === USERS.slice().sort().join(), T + 'the log is named somewhere unexpected');
   ok(!/\.raw\b/.test(F.computeResults + F.buildSessionData + F.shareBuild + F.loadOf + L.ci), T + 'no scoring, share or check-in code reads it');
 
   // the log, from made-up answers: 3 warm-ups, a timeout, a queued tap, an engine-served word, a key press, a break, a drop at a pause
   const R = (word, idx, o) => Object.assign({ word, direction: 'pos', rt: 600, timeout: false, injected: false, queued: false, postBreak: false, idx, input: 'tap', hold: 110, on: idx * 1500 }, o);
   const responses = [R('bond', 1), R('loss', 2, { direction: 'neg', rt: 810, hold: 140 }), R('home', 3), R('void', 4, { direction: null, rt: 2000, timeout: true, input: null, hold: null }),
-    R('kin', 5, { queued: true, rt: 250 }), R('loyal', 6, { injected: true }), R('cage', 8, { direction: 'neg', input: 'key', hold: null, postBreak: true })];
+    R('kin', 5, { queued: true, rt: 250, hold: null }), R('loyal', 6, { injected: true }), R('cage', 8, { direction: 'neg', input: 'key', hold: null, postBreak: true })];
   const eng = { shownCount: 7, earnedWords: new Set(['loyal', 'faith']), reason: { loyal: 'a', faith: 'f' } };
   api.set({ responses, engine: eng, t0: 1000, wall: Date.parse('2026-12-21T16:00:00.000Z'), drops: [] });
   api._rawDrop('faith', 1000 + 9600);
@@ -119,7 +127,7 @@ for (const file of Object.keys(FROZEN)) {
   ok(E.map(e => e.split(':')[0]).join() === 'bond,loss,home,void,kin,loyal,faith,cage', T + 'in the order served');
   ok(E[0] === 'bond:p:600:110:t:1500::' && E[1] === 'loss:n:810:140:t:3000::', T + 'warm-ups kept, with hold and clock');
   ok(E[3] === 'void::::' + ':6000::', T + 'an unanswered word: no answer, no time');
-  ok(E[4] === 'kin:p:250:110:t:7500::q' && E[5] === 'loyal:p:600:110:t:9000:a:', T + 'queued tap flagged, engine reason kept');
+  ok(E[4] === 'kin:p:250::t:7500::q' && E[5] === 'loyal:p:600:110:t:9000:a:', T + 'queued tap flagged, engine reason kept');
   ok(E[6] === 'faith:::::9600:f:x' && E[7] === 'cage:n:600::k:12000::b', T + 'dropped at a pause; key press after a break');
   ok(responses.every(r => !('drop' in r)) && responses[3].rt === 2000, T + 'building the log changes no answer');
 
@@ -159,6 +167,11 @@ for (const file of Object.keys(FROZEN)) {
     const a = sv.all(); ok(a.length === 2 && !a[0].raw && !a[1].raw && a[0].resp && a[1].resp, T + 'storage full: the new session\'s log goes before any answers'); }
   { const sv = saver(F, 50); sv.ls.setItem('k', JSON.stringify([mk(3, false)])); sv.save(mk(4, false));
     ok(sv.toasts[0] === 'FULL' && !sv.all()[1].resp, T + 'with no logs left, word-by-word answers go as before'); }
+  { // every log and some answer lists have to go: still saved, never lost without a word
+    const med = 'y'.repeat(300), mk2 = ts => ({ ts, resp: med, raw: { v: 1, t0: ts, log: med } }), init = [mk2(3), mk2(2), mk2(1)];
+    const full = JSON.stringify([mk2(4)].concat(init)).length;
+    for (const cut of [100, 700, 1300, 1500, 1900, 2300]) { const sv = saver(F, full - cut); sv.ls.seed('k', JSON.stringify(init)); sv.save(mk2(4));
+      const a = sv.all(); ok(a.some(x => x.ts === 4) || sv.toasts.some(t => /not saved|non enregistr/.test(t)), T + 'storage full (' + cut + '): saved, or says it was not'); } }
 }
 const [en, fr] = [langs['v3ktor_eng.html'], langs['v3ktor_fr.html']];
 ok(en.raw === fr.raw, 'the same log code in English and French');
