@@ -146,6 +146,20 @@ Nothing in the app reads the log back. When storage is full, the log of the olde
 
 **CSV.** After `app_version` and `pool_hash`, and before the check-in columns: `warm`, `queued`, `paused` (counts the session already saved), `carry_pct`, `carry_same`, `carry_switch` (carry-over, already saved), `drift_rt_first`, `drift_rt_last`, `drift_yes_first`, `drift_yes_last` (first third against last third of the session, already saved; not the EZ drift rate and not change across sessions), `raw_v`, `raw_t0` and `raw` (the log). A session saved before 1.5.0 has no log, so `raw_v`, `raw_t0` and `raw` stay empty: nothing is filled in after the fact. `app_version` and `pool_hash` are on every session saved since they were added; older sessions leave them empty for the same reason. CSV import reads every one of these back exactly, and keeps as many sessions as the app does (1000), not 200.
 
+## Events and tap position in the log (1.6.0)
+
+Raw only, like 1.5.0: nothing about how a session is run, scored or read changes (`tests/raw.test.js` checks it, function by function). The log is now version 2 (`raw_v` 2):
+
+- Each entry gains two fields at its end, `x` and `y`: where the finger (or pointer) went down, in thousandths of the screen's width and height at that moment (0 left or top, 1000 right or bottom), so phones of different sizes compare. Empty for keys, unanswered and dropped words. The first eight fields are as in 1.5.0.
+- `raw.vp`, exported as `raw_vp`: the screen size at launch, as `width x height` in CSS pixels.
+- `raw.ev`, exported as `raw_ev`: what happened around the answers, on the same clock as the log, in time order, separated by `|`:
+  - `P:open:close:how` the pause screen: opened, closed, and how (`r` resumed, `e` ended the session early)
+  - `B:start:end` a built-in break between sets
+  - `M:side:answer:rt:hold:on:x:y` each of the eight thumb-check arrows: the side shown (`p` right, `n` left), the press (`p`, `n` or empty), its time, hold, clock and place. Until 1.6.0 only each thumb's medians were kept.
+  - `S:at:kind:input:x:y` a press that answered nothing, then dropped exactly as before: `b` between words or during a fade-in, `q` between words and held over to answer the next word, `i` no word waiting, `w` a swipe (not counted), `m` between thumb-check arrows, `p` on the pause screen. `input` is `t` tap, `m` mouse, `k` key, `s` swipe.
+
+A 1.5.0 log (`raw_v` 1) still reads back as it was, without events. The two additions take about 1.2 KB a session on top of the 1.5.0 log's ~3 KB; when storage is full the whole log, events included, still goes before any word-by-word answers. Presses during a break screen are not in the events: the break screen isn't part of the answer field.
+
 ## Updating the app
 
 Service worker uses **network-first** for HTML pages — users get the latest version every time they're online, no stale-version traps. Offline opens serve the last cached version.

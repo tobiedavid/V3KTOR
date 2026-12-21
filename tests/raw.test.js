@@ -1,4 +1,4 @@
-// The 1.5.0 export fix, read out of the shipped app files (English and French) and run with made-up data.
+// The 1.5.0 export fix and the 1.6.0 events, read out of the shipped app files (English and French) and run with made-up data.
 // It adds raw data and changes nothing else (the data rules: raw data is never touched; the engine adapts what it asks, never how
 // it reads the answer; interpretation lives only in the formula on top; always export all the raw data). Checks:
 //   · the engine, the saved session record, the shared summary and the load classes are byte for byte as in 1.3.4, and the
@@ -17,6 +17,7 @@ const fs = require('fs'), path = require('path'), assert = require('assert'), cr
 const ROOT = path.join(__dirname, '..');
 let checks = 0;
 const ok = (c, m) => { assert(c, m); checks++; };
+const same0 = (m, got, want) => ok(JSON.stringify(got) === JSON.stringify(want), m + '\n  got  ' + JSON.stringify(got) + '\n  want ' + JSON.stringify(want));
 const h16 = s => crypto.createHash('sha256').update(s).digest('hex').slice(0, 16);
 
 // Functions 1.5.0 changes, and why. Anything else that moves fails the test.
@@ -32,14 +33,18 @@ const CHANGED = {
   importFromClipboard: 'keeps SESSION_CAP sessions on import, not 200',
   handleImportCSVFile: 'keeps SESSION_CAP sessions on import, not 200',
   pauseToResults: 'ending early from the pause screen logs the word that was on screen as dropped',
-  _rawDrop: 'new', rawLog: 'new',
+  _rawDrop: 'new', rawLog: 'new (1.6.0: x and y on each entry, the events and the screen size beside the log)',
+  openPause: '1.6.0: the pause screen opening is logged', doBreak: '1.6.0: a break\'s start and end are logged',
+  _motorRec: '1.6.0: each thumb-check arrow keeps its clock and where the press landed; presses between arrows are logged',
+  _mouseRec: '1.6.0: a mouse press keeps where it landed',
+  rawEvents: 'new (1.6.0)', _rawXY: 'new (1.6.0)', _rawAt: 'new (1.6.0)', _rawStray: 'new (1.6.0)', _rawMark: 'new (1.6.0)', _rawEnd: 'new (1.6.0)',
 };
 // 1.3.4 (V3KTOR PR #20) and 1.4.0 (V3KTOR PR #21), as merged.
 const FROZEN = {
   'v3ktor_eng.html': { engine: '9263fb9f8d61c4fc', buildSessionData: '0e0c2f9375c45aed', shareBuild: '46165ff0ec8a53f7', loadOf: '8bfc3f4cf29fc107',
-    computeResults: 'd4b5cb93c89667b3', checkin: '0615597913ba9876', rest: '5177abe059739962', between: 'a39e61f5e989dc9d' },
+    computeResults: 'd4b5cb93c89667b3', checkin: '0615597913ba9876', rest: '3d6632999bc40d5b', between: '1df51b82cfa01af2' },
   'v3ktor_fr.html': { engine: 'ce22165dfa49b9bb', buildSessionData: '0e0c2f9375c45aed', shareBuild: '46165ff0ec8a53f7', loadOf: '5a71e602c11547ec',
-    computeResults: 'd4b5cb93c89667b3', checkin: '9a570cbd1a90e813', rest: 'b7b55bdf6f60444b', between: '0df5830250175901' },
+    computeResults: 'd4b5cb93c89667b3', checkin: '9a570cbd1a90e813', rest: 'ebe7b23627aa4608', between: '14f2310e592a01bb' },
 };
 // Top-level functions by name (a second one of the same name gets #2), each up to the next top-level function, const, let or comment.
 function functions(lines) {
@@ -63,13 +68,14 @@ function storage(limit) {
 }
 function load(file) {
   const html = fs.readFileSync(path.join(ROOT, file), 'utf8'), lines = html.split('\n'), F = functions(lines);
-  const raw = block(lines, '// PRESS-BY-PRESS LOG (1.5.0)', '// END PRESS-BY-PRESS LOG').join('\n');
+  const raw = block(lines, '// PRESS-BY-PRESS LOG (1.5.0)', '// END PRESS-BY-PRESS LOG').join('\n') + '\n' + block(lines, '// PRESS-BY-PRESS EVENTS (1.6.0)', '// END PRESS-BY-PRESS EVENTS').join('\n');
   const ci = block(lines, '// CHECK-IN (after the session)', '// END CHECK-IN').join('\n');
   const c = lines.findIndex(l => l.startsWith('const _CSV_HEADER')), d = lines.findIndex(l => l.startsWith('async function _v3kDeriveKey('));
   const pre = 'var localStorage=__ls,CFG={ci:true,privacy:true},document={getElementById:()=>null,querySelectorAll:()=>[]};function saveCFG(){}function esc(s){return String(s);}' +
     'function misreadSet(){return new Set();}function loadWordNotes(){return{};}function saveWordNotes(){}var MOTOR_TRIALS=8;' +
-    'var responses=[],_rawT0=0,_rawWall=0,_rawDrops=[],engine={shownCount:0,earnedWords:new Set(),reason:{}};';
-  const post = '\nreturn {rawLog,_rawDrop,_sessionsToCSV,_csvToSessions,_csvParseLine,set:o=>{if("responses" in o)responses=o.responses;if("engine" in o)engine=o.engine;if("t0" in o){_rawT0=o.t0;_rawWall=o.wall;}if("drops" in o)_rawDrops=o.drops;}};';
+    'var responses=[],_rawT0=0,_rawWall=0,_rawDrops=[],_rawEv=[],_rawVp="",_motor={trials:[]},_testActive=true,_paused=false,__now=0,engine={shownCount:0,earnedWords:new Set(),reason:{}};' +
+    'var innerWidth=400,innerHeight=800;function nowMs(){return __now;}';
+  const post = '\nreturn {rawLog,_rawDrop,rawEvents,_rawStray,_rawMark,_rawEnd,_rawXY,_sessionsToCSV,_csvToSessions,_csvParseLine,set:o=>{if("responses" in o)responses=o.responses;if("engine" in o)engine=o.engine;if("t0" in o){_rawT0=o.t0;_rawWall=o.wall;}if("drops" in o)_rawDrops=o.drops;if("ev" in o)_rawEv=o.ev;if("vp" in o)_rawVp=o.vp;if("motor" in o)_motor=o.motor;if("now" in o)__now=o.now;if("paused" in o)_paused=o.paused;if("active" in o)_testActive=o.active;}};';
   const ls = storage();
   const api = new Function('__ls', pre + ci + '\n' + raw + '\n' + lines.slice(c, d).join('\n') + post)(ls);
   return { html, lines, F, raw, ci, api };
@@ -95,53 +101,73 @@ for (const file of Object.keys(FROZEN)) {
   const rest = Object.keys(F).filter(n => !(n.split('#')[0] in CHANGED)).sort().map(n => n + '\n' + F[n]).join('\n');
   ok(h16(rest) === X.rest, T + 'a function outside the list of changed ones moved');
   ok(Object.keys(CHANGED).every(n => n in F), T + 'every changed function is there');
-  ok(/APP_VERSION='1\.5\.0'/.test(L.html), T + 'version 1.5.0');
+  ok(/APP_VERSION='1\.6\.0'/.test(L.html), T + 'version 1.6.0');
   // where the log's raw values are taken
-  ok(F.rec.includes('hold:inp.hold,on:Math.round(window._wt-_rawT0)}'), T + 'each answer keeps its hold and its clock');
+  ok(F.rec.includes('hold:inp.hold,on:Math.round(window._wt-_rawT0),xy:_rawXY(inp)}'), T + 'each answer keeps its hold, its clock and where it landed');
+  ok(F.rec.includes("if(blocked){const _q=!!(dir&&currentWord&&_awaiting&&!_paused);if(_q)_queuedTap=dir;if(dir)_rawStray(_q?'q':'b',t0,_lastInput);_lastInput=null;return;}if(!currentWord||!_awaiting){if(dir)_rawStray('i',t0,_lastInput);return;}"), T + 'presses that answer nothing are logged, then dropped as before');
+  ok(F._motorRec.includes("if(blocked||!_awaiting||!currentWord){if(dir)_rawStray('m',t0,_lastInput);return;}") && F._motorRec.includes('hold,on:Math.round(window._wt-_rawT0),xy:_xy});'), T + 'thumb check logged');
+  ok(F.openPause.includes("return;_rawMark('P');") && F.resumeTest.startsWith("function resumeTest(){_rawEnd('P','r');") && F.pauseToResults.startsWith("function pauseToResults(){_rawEnd('P','e');"), T + 'pause screen logged');
+  ok(F._mouseRec.includes("_lastInput={type:'mouse',hold:null,x:e.clientX,y:e.clientY};"), T + 'mouse position kept');
+  ok(F.doBreak.includes("_rawMark('B');") && F.doBreak.includes("_rawEnd('B');\n    _postBreak=true;"), T + 'breaks logged');
+  ok(lines.filter(l => l.includes("_lastInput={type:'tap',hold:Math.round(_evTime(e)-_tDown),x:_tx,y:_ty};")).length === 1 && lines.filter(l => l.includes("if(absDx>=40&&absDx>absDy*1.2){_rawStray('w',_tDown,{type:'swipe',x:_tx,y:_ty});return;}")).length === 1, T + 'touch position kept; swipe logged, still not an answer');
   ok(F.showResults.includes('_lastSessionData=buildSessionData(R);try{_lastSessionData.raw=rawLog();}catch(e){}'), T + 'log attached after the record is built');
   ok(F.resumeTest.includes('_pausedDrops++;if(!_motor.active)_rawDrop(currentWord[0],window._wt);') && F.renderWord.includes('_rawDrop(currentWord[0],null)'), T + 'pause drops logged, never the thumb-check arrow');
-  ok(F.pauseToResults.startsWith('function pauseToResults(){if(_awaiting&&currentWord&&!_motor.active)_rawDrop(currentWord[0],window._wt);'), T + 'ending early from the pause logs the word on screen');
+  ok(F.pauseToResults.startsWith("function pauseToResults(){_rawEnd('P','e');if(_awaiting&&currentWord&&!_motor.active)_rawDrop(currentWord[0],window._wt);"), T + 'ending early from the pause logs the word on screen');
   ok(F.saveSession.includes('attempt<=2*s.length;'), T + 'storage full: enough tries to strip every log and every answer list');
   // top-level lines outside functions (listeners, consts, lets) are as in 1.4.0 but for the version, the CSV header and the clock origin
   const inFn = new Set(); lines.forEach((l, i) => { if (/^(?:async )?function [\w$]+\(/.test(l)) { let j = i + 1; while (j < lines.length && !/^(async )?function |^const |^let |^\/\/ /.test(lines[j])) j++; for (let k = i; k < j; k++) inFn.add(k); } });
   const r0 = lines.findIndex(l => l.startsWith('// PRESS-BY-PRESS LOG (1.5.0)')), r1 = lines.findIndex(l => l.startsWith('// END PRESS-BY-PRESS LOG'));
-  const between = lines.filter((l, i) => !inFn.has(i) && !(i >= r0 && i <= r1) && l.trim() !== '' && !/^\s*\/\//.test(l) && !/APP_VERSION=|^const _CSV_HEADER|^let _rawT0=/.test(l));
+  const e0 = lines.findIndex(l => l.startsWith('// PRESS-BY-PRESS EVENTS (1.6.0)')), e1 = lines.findIndex(l => l.startsWith('// END PRESS-BY-PRESS EVENTS'));
+  const between = lines.filter((l, i) => !inFn.has(i) && !(i >= r0 && i <= r1) && !(i >= e0 && i <= e1) && l.trim() !== '' && !/^\s*\/\//.test(l) && !/APP_VERSION=|^const _CSV_HEADER|^let _rawT0=|^\s*if\(absDx>=40&&absDx>absDy\*1\.2\)|^\s*_lastInput=\{type:'tap',hold:Math\.round\(_evTime\(e\)-_tDown\)/.test(l));
   ok(h16(between.join('\n')) === X.between, T + 'a top-level line outside the functions moved');
   ok(/_rawT0=nowMs\(\);_rawWall=Date\.now\(\);_rawDrops=\[\];/.test(F._launchCalibrationCore), T + 'clock origin set at launch');
   // nothing reads the log back: only these functions name it (misreadSet's own cache has a .raw of its own, as in 1.4.0)
-  const USERS = ['misreadSet', 'saveSession', '_launchCalibrationCore', 'resumeTest', 'pauseToResults', 'renderWord', 'rec', '_rawDrop', 'rawLog', 'showResults', '_sessionsToCSV', '_csvToSessions'];
-  ok(Object.keys(F).filter(n => /\.raw\b|rawLog\(|_rawDrop|_raw(T0|Wall)\b/.test(F[n])).sort().join() === USERS.slice().sort().join(), T + 'the log is named somewhere unexpected');
+  const USERS = ['misreadSet', 'saveSession', '_launchCalibrationCore', 'resumeTest', 'pauseToResults', 'openPause', 'doBreak', '_motorRec', 'rawEvents', '_rawXY', '_rawAt', '_rawStray', '_rawMark', '_rawEnd', 'renderWord', 'rec', '_rawDrop', 'rawLog', 'showResults', '_sessionsToCSV', '_csvToSessions'];
+  ok(Object.keys(F).filter(n => /\.raw\b|rawLog\(|rawEvents\(|_raw[A-Z]\w*/.test(F[n])).sort().join() === USERS.slice().sort().join(), T + 'the log is named somewhere unexpected');
   ok(!/\.raw\b/.test(F.computeResults + F.buildSessionData + F.shareBuild + F.loadOf + L.ci), T + 'no scoring, share or check-in code reads it');
 
   // the log, from made-up answers: 3 warm-ups, a timeout, a queued tap, an engine-served word, a key press, a break, a drop at a pause
-  const R = (word, idx, o) => Object.assign({ word, direction: 'pos', rt: 600, timeout: false, injected: false, queued: false, postBreak: false, idx, input: 'tap', hold: 110, on: idx * 1500 }, o);
-  const responses = [R('bond', 1), R('loss', 2, { direction: 'neg', rt: 810, hold: 140 }), R('home', 3), R('void', 4, { direction: null, rt: 2000, timeout: true, input: null, hold: null }),
-    R('kin', 5, { queued: true, rt: 250, hold: null }), R('loyal', 6, { injected: true }), R('cage', 8, { direction: 'neg', input: 'key', hold: null, postBreak: true })];
+  const R = (word, idx, o) => Object.assign({ word, direction: 'pos', rt: 600, timeout: false, injected: false, queued: false, postBreak: false, idx, input: 'tap', hold: 110, on: idx * 1500, xy: [750, 600] }, o);
+  const responses = [R('bond', 1), R('loss', 2, { direction: 'neg', rt: 810, hold: 140, xy: [240, 612] }), R('home', 3), R('void', 4, { direction: null, rt: 2000, timeout: true, input: null, hold: null, xy: null }),
+    R('kin', 5, { queued: true, rt: 250, hold: null }), R('loyal', 6, { injected: true }), R('cage', 8, { direction: 'neg', input: 'key', hold: null, postBreak: true, xy: null })];
   const eng = { shownCount: 7, earnedWords: new Set(['loyal', 'faith']), reason: { loyal: 'a', faith: 'f' } };
   api.set({ responses, engine: eng, t0: 1000, wall: Date.parse('2026-12-21T16:00:00.000Z'), drops: [] });
   api._rawDrop('faith', 1000 + 9600);
   const log = api.rawLog();
-  ok(log.v === 1 && log.t0 === Date.parse('2026-12-21T16:00:00.000Z'), T + 'log version and wall-clock origin');
+  ok(log.v === 2 && log.t0 === Date.parse('2026-12-21T16:00:00.000Z'), T + 'log version and wall-clock origin');
   const E = log.log.split('|');
   ok(E.length === 8, T + 'one entry per word served, the dropped one included');
   ok(E.map(e => e.split(':')[0]).join() === 'bond,loss,home,void,kin,loyal,faith,cage', T + 'in the order served');
-  ok(E[0] === 'bond:p:600:110:t:1500::' && E[1] === 'loss:n:810:140:t:3000::', T + 'warm-ups kept, with hold and clock');
-  ok(E[3] === 'void::::' + ':6000::', T + 'an unanswered word: no answer, no time');
-  ok(E[4] === 'kin:p:250::t:7500::q' && E[5] === 'loyal:p:600:110:t:9000:a:', T + 'queued tap flagged, engine reason kept');
-  ok(E[6] === 'faith:::::9600:f:x' && E[7] === 'cage:n:600::k:12000::b', T + 'dropped at a pause; key press after a break');
+  ok(E[0] === 'bond:p:600:110:t:1500:::750:600' && E[1] === 'loss:n:810:140:t:3000:::240:612', T + 'warm-ups kept, with hold, clock and position');
+  ok(E[3] === 'void::::' + ':6000::::', T + 'an unanswered word: no answer, no time, no position');
+  ok(E[4] === 'kin:p:250::t:7500::q:750:600' && E[5] === 'loyal:p:600:110:t:9000:a::750:600', T + 'queued tap flagged, engine reason kept');
+  ok(E[6] === 'faith:::::9600:f:x::' && E[7] === 'cage:n:600::k:12000::b::', T + 'dropped at a pause; key press after a break, no position');
+  ok(E.every(e => e.split(':').length === 10), T + 'ten fields per entry; the first eight as in 1.5.0');
+  // events: thumb check, a stray, a swipe, a break, a pause that resumed, one that ended the session
+  const mot = { trials: [{ side: 'pos', dir: 'pos', rt: 410, ok: true, hold: 95, on: 300, xy: [820, 590] }, { side: 'neg', dir: null, rt: null, ok: false, hold: null, on: 900, xy: null }] };
+  api.set({ ev: [], motor: mot, vp: '400x800', now: 1000 + 1200 });
+  api._rawStray('b', 1000 + 1100, { type: 'tap', x: 200, y: 400 });
+  api._rawStray('w', 1000 + 1150, { type: 'swipe', x: 40, y: 80 });
+  api.set({ now: 1000 + 15000 }); api._rawMark('B'); api.set({ now: 1000 + 25000 }); api._rawEnd('B');
+  api.set({ now: 1000 + 30000 }); api._rawMark('P'); api.set({ paused: true }); api._rawStray('b', 1000 + 31000, { type: 'tap', x: 0, y: 0 }); api.set({ paused: false, now: 1000 + 34000 }); api._rawEnd('P', 'r');
+  api.set({ now: 1000 + 40000 }); api._rawMark('P'); api.set({ now: 1000 + 41000 }); api._rawEnd('P', 'e'); api._rawEnd('P', 'r');
+  api.set({ active: false }); api._rawStray('b', 1000 + 50000, { type: 'tap', x: 1, y: 1 }); api._rawMark('B'); api.set({ active: true });
+  const log2 = api.rawLog();
+  same0(T + 'events in time order, each as recorded', log2.ev.split('|'), ['M:p:p:410:95:300:820:590', 'M:n::::900::', 'S:1100:b:t:500:500', 'S:1150:w:s:100:100', 'B:15000:25000', 'P:30000:34000:r', 'S:31000:p:t:0:0', 'P:40000:41000:e']);
+  ok(log2.vp === '400x800' && log2.log === log.log, T + 'screen size kept; the log itself unchanged by events');
   ok(responses.every(r => !('drop' in r)) && responses[3].rt === 2000, T + 'building the log changes no answer');
 
   // CSV round trip, with an older session that has none of the new fields
   const t0 = Date.parse('2026-12-21T16:05:00Z');
   const S = [{ ts: t0, n: 100, pos: 60, neg: 40, cfl: 3, rt: 700, vad: [60, 50, 55], maxRt: 2000, rec: 7, app: '1.5.0', pool: 'abcd1234', resp: [['bond', 1, 640, 0]],
-    warm: 4, queued: 1, paused: 1, carry: { pct: 6, nSame: 50, nSwitch: 45 }, drift: { rtFirst: 690, rtLast: 640, yesFirst: 62, yesLast: 58 }, raw: log },
+    warm: 4, queued: 1, paused: 1, carry: { pct: 6, nSame: 50, nSwitch: 45 }, drift: { rtFirst: 690, rtLast: 640, yesFirst: 62, yesLast: 58 }, raw: log2 },
     { ts: t0 - 864e5, n: 90, pos: 50, neg: 40, cfl: 2, rt: 720, vad: [55, 50, 50], maxRt: 2000, rec: 6, resp: [['loss', 0, 800, 0]] }];
   const csv = api._sessionsToCSV(S), lns = csv.split('\n'), head = api._csvParseLine(lns[0]);
-  const NEW = ['warm', 'queued', 'paused', 'carry_pct', 'carry_same', 'carry_switch', 'drift_rt_first', 'drift_rt_last', 'drift_yes_first', 'drift_yes_last', 'raw_v', 'raw_t0', 'raw'];
+  const NEW = ['warm', 'queued', 'paused', 'carry_pct', 'carry_same', 'carry_switch', 'drift_rt_first', 'drift_rt_last', 'drift_yes_first', 'drift_yes_last', 'raw_v', 'raw_t0', 'raw', 'raw_ev', 'raw_vp'];
   ok(head.slice(head.indexOf('pool_hash') + 1, head.indexOf('pool_hash') + 1 + NEW.length).join() === NEW.join() && head[head.length - 1] === 'ci_events', T + 'new columns after pool_hash, check-in columns still last');
   ok(lns.slice(1).every(l => api._csvParseLine(l).length === head.length), T + 'every row as wide as the header');
   const col = (row, name) => api._csvParseLine(lns[1 + row])[head.indexOf(name)];
-  ok(col(0, 'raw') === log.log && col(0, 'raw_v') === '1' && col(0, 'raw_t0') === '2026-12-21T16:00:00.000Z', T + 'the log exported as recorded');
+  ok(col(0, 'raw') === log2.log && col(0, 'raw_v') === '2' && col(0, 'raw_t0') === '2026-12-21T16:00:00.000Z' && col(0, 'raw_ev') === log2.ev && col(0, 'raw_vp') === '400x800', T + 'the log and its events exported as recorded');
   ok(col(0, 'warm') === '4' && col(0, 'queued') === '1' && col(0, 'paused') === '1' && col(0, 'carry_pct') === '6' && col(0, 'drift_yes_last') === '58', T + 'saved engine state exported');
   ok(col(0, 'app_version') === '1.5.0' && col(0, 'pool_hash') === 'abcd1234', T + 'version and pool fingerprint on the row');
   ok(NEW.every(c => col(1, c) === '') && col(1, 'app_version') === '', T + 'an older session: the new columns are empty, nothing filled in');
@@ -153,6 +179,10 @@ for (const file of Object.keys(FROZEN)) {
   const oldCsv = lns.map(l => { const f = api._csvParseLine(l); f.splice(cut[0], NEW.length); return f.map(v => /[",]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v).join(','); }).join('\n');
   const ob = api._csvToSessions(oldCsv);
   ok(ob.length === 2 && !('raw' in ob[0]) && ob[0].app === '1.5.0', T + 'an export without the new columns imports as before');
+  // a 1.5.0 export (log v1, no event columns) reads back as v1, without events
+  const v1 = lns.map((l, i) => { const f = api._csvParseLine(l); const hi = head.indexOf('raw_ev'); f.splice(hi, 2); if (i === 1) { f[head.indexOf('raw_v')] = '1'; f[head.indexOf('raw')] = log.log.split('|').map(e => e.split(':').slice(0, 8).join(':')).join('|'); } return f.map(v => /[",]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v).join(','); }).join('\n');
+  const b1 = api._csvToSessions(v1)[0];
+  ok(b1.raw.v === 1 && !('ev' in b1.raw) && !('vp' in b1.raw) && b1.raw.log.split('|')[0] === 'bond:p:600:110:t:1500::', T + 'a 1.5.0 log reads back as it was');
 
   // import cap
   ok(!/\.slice\(0, ?200\)/.test(L.html) && (L.html.match(/\.slice\(0, SESSION_CAP\)/g) || []).length === 2 && /const SESSION_CAP=1000;/.test(L.html), T + 'import keeps SESSION_CAP (1000), not 200');
