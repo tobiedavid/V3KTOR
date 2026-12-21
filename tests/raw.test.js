@@ -45,9 +45,9 @@ const CHANGED = {
 // 1.3.4 (V3KTOR PR #20) and 1.4.0 (V3KTOR PR #21), as merged; between and css from main after Claude's code note (#22) and 1.7.1, with the stylesheet's lines checked by css only (1.7.2).
 const FROZEN = {
   'v3ktor_eng.html': { engine: '9263fb9f8d61c4fc', buildSessionData: '0e0c2f9375c45aed', shareBuild: '46165ff0ec8a53f7', loadOf: '8bfc3f4cf29fc107',
-    computeResults: 'd4b5cb93c89667b3', checkin: '0615597913ba9876', rest: '04f6d738582b6658', between: '6ef462e7b537f41f', css: '3b4a423404c1a7ac' },
+    computeResults: 'd4b5cb93c89667b3', checkin: '0615597913ba9876', rest: '04f6d738582b6658', between: '6ef462e7b537f41f', css: '456e0659f679d56a' },
   'v3ktor_fr.html': { engine: 'ce22165dfa49b9bb', buildSessionData: '0e0c2f9375c45aed', shareBuild: '46165ff0ec8a53f7', loadOf: '5a71e602c11547ec',
-    computeResults: 'd4b5cb93c89667b3', checkin: '9a570cbd1a90e813', rest: '22e9b335c4b77667', between: '0ff133f41cfa2c96', css: '2f7ac422e993699a' },
+    computeResults: 'd4b5cb93c89667b3', checkin: '9a570cbd1a90e813', rest: '22e9b335c4b77667', between: '0ff133f41cfa2c96', css: '8195b8a302b627ba' },
 };
 // Top-level functions by name (a second one of the same name gets #2), each up to the next top-level function, const, let or comment.
 function functions(lines) {
