@@ -61,7 +61,7 @@ for (const file of ['v3ktor_eng.html', 'v3ktor_fr.html']) {
   ok(html.includes('/* hierarchy (1.7.0) */\n.dashboard-tabs .dashboard-tab{min-width:0;padding:14px 2px;font-size:clamp('), T + 'the tab text rule outranks the original .dashboard-tab rule (four tabs fit a small phone)');
   ok(html.includes("function navBack(){\n  const m=document.getElementById('v3k-modal');if(m&&m.classList.contains('show')){const c=document.getElementById('v3k-modal-cancel');if(c)c.click();return true;}\n  if(hiIsOpen()){hiBack();return true;}\n"), T + 'Back and Escape go to the test first (after an open question box)');
   ok(html.includes('function swipeBackHandler(){\n  if(hiIsOpen())return true;\n'), T + 'a left swipe does nothing while the test screen is up');
-  ok(html.includes("k=done.filter(r=>r.type===t&&r.end==='done').length"), T + 'the count on a test button counts finished tests only');
+  ok(html.includes("k=done.filter(r=>r.type===t&&r.end==='done'&&r.v>=2).length"), T + 'the count on a test button counts finished tests of this version only');
   ok(/\.hi-word\{[^}]*touch-action:none;/.test(html), T + 'a finger that moves while holding a word keeps the press');
   ok(html.includes('    <button class="sbtn" onclick="hiChoiceOpen()">TEST</button>') && html.includes('<div class="sc" id="hi-choice" style="display:none"><div class="menu-wrap" id="hi-choice-wrap"></div></div>'), T + 'TEST opens the choice screen, laid out like the home menu');
   ok(html.includes("function hiChoiceWord(){hiChoiceClose();startFromMenu();}"), T + 'WORD SESSION starts the usual session, as TEST did before');
@@ -78,15 +78,17 @@ for (const file of ['v3ktor_eng.html', 'v3ktor_fr.html']) {
   ok(api.HI_V === 2 && api.HI_SEL === 2, T + 'record version 2, word rule 2');
   ok(html.includes("q:type==='yes'||type==='syes'?'pos':'neg'") && html.includes("textContent=rec.q==='pos'?HI_TXT.promptYes:HI_TXT.promptNo"), T + 'yes tests ask for the most positive word, no tests the most negative, and the record says which');
   ok(/POSITIVE|POSITIF/.test(api.HI_TXT.promptYes) && /NEGATIVE|NÉGATIF/.test(api.HI_TXT.promptNo), T + 'the two prompts');
-  ok(html.includes("const past=hiLoad().filter(r=>r&&r.v>=2),first=!past.length,prac=past.some(r=>Array.isArray(r.practice)&&r.practice.length>=HI_PRAC)?HI_PRAC:0;") && html.includes('if(first)hiGoal(()=>{});'),
+  ok(html.includes("const past=hiLoad().filter(r=>r&&r.v>=2),first=!past.length,prac=past.some(r=>Array.isArray(r.practice)&&r.practice.length>=HI_PRAC)?HI_PRAC:0;") && html.includes('if(first)hiGoal(true);'),
     T + 'the goal screen before the first test of this version; practice until three practice pairs have been done once');
   ok(html.includes("const into=c.pr?rec.practice:rec.picks;") && html.includes("if(c.pr){into[into.length-1].pr=1;o.prac++;}") && html.includes("nx=pr?{a:pw[0],b:pw[1]}:hiNext(rec.order,rec.picks)"),
     T + 'practice picks go to rec.practice, flagged, never to rec.picks, so the order and the next pair never see them');
   ok(api.HI_TXT.pracWords.length === 3 && api.HI_TXT.pracWords.every(p => p.length === 2 && p[0] !== p[1]) && api.HI_PRAC === 3, T + 'three practice pairs of everyday words');
   ok(api.HI_TXT.goal.length === 3 && html.includes('<div id="hi-goal" style="display:none">') && html.includes('onclick="hiGoal(null)"'), T + 'the goal screen, also from WHAT IT’S FOR on the list');
-  ok(html.includes("function hiIsOpen(){return !!_hiOpen||hiGoalOpen();}") && html.includes("if(hiGoalOpen()){const g=_hiGoal;_hiGoal=null;document.getElementById('hi-goal').style.display='none';if(g.then)hiClose();return;}"),
+  ok(html.includes("function hiIsOpen(){return !!_hiOpen||hiGoalOpen();}") && html.includes("if(hiGoalOpen()){const g=_hiGoal;_hiGoal=null;document.getElementById('hi-goal').style.display='none';if(g.first)hiClose();return;}"),
     T + 'Back on the goal screen closes it (and the test it came before)');
   ok(html.includes("HI_TYPES.concat(done.some(x=>x.type==='slow'&&x.end==='done')?['slow']:[])"), T + 'a finished first-version slow test still shows in the tab');
+  ok(html.includes("r=fin.find(x=>x.v>=2)||fin[0]") && html.includes("old=r&&!(r.v>=2)?") && api.HI_TXT.oldV1.length > 10, T + 'the tab shows the newest version 2 run; a version 1 run only when there is none, marked as the first version');
+  ok(html.includes('<div id="hi-goal" style="display:none"><div class="mood-hint-box"></div></div>') && html.includes('${HI_TXT.goal.map(p=>'), T + 'the goal screen\'s text has one copy, in HI_TXT');
   // locked before 3 sessions
   api.set(sessions(2)); ok(!api.hiAvailable().open && api.HI_MIN_SESSIONS === 3, T + 'locked with 2 sessions');
   api.set(sessions(3)); const av = api.hiAvailable(); ok(av.open && av.n === 3, T + 'open with 3 sessions (pressure mode not counted)');
@@ -155,13 +157,14 @@ for (const file of ['v3ktor_eng.html', 'v3ktor_fr.html']) {
   same(T + 'a version 1 record: no prompt, no goal time', [col(2, 'hi_version'), col(2, 'prompt'), col(2, 'goal_ms')], ['1', '', '']);
   // a version 2 record: practice rows first, flagged, apart from the picks
   const p2 = { top: 'bread', bot: 'river', w: 'river', rt: 900, hold: 90, at: 1200, in: 't', tx: 400, ty: 200, bx: 600, by: 800, gap: 600, tvx: 410, tvy: 340, bvx: 590, bvy: 610, px: 600, py: 610, up: 'u', pr: 1 };
-  const rec2 = Object.assign({}, rec, { v: 2, sel: 2, type: 'syes', q: 'pos', t: rec.t + 60000, goal: { at: 10, ms: 5400 }, practice: [p2, Object.assign({}, p2, { w: 'bread', ap: 1 })], picks: rec.picks.slice(0, 1), stray: [], ev: [] });
+  const rec2 = Object.assign({}, rec, { v: 2, sel: 2, type: 'syes', q: 'pos', t: rec.t + 60000, goal: 5400, practice: [p2, Object.assign({}, p2, { w: 'bread', ap: 1 })], picks: rec.picks.slice(0, 1), stray: [{ at: 1500, x: 50, y: 950, in: 't', k: 'o', pr: 1 }], ev: [] });
   api.hiSave([rec2].concat(api.hiLoad()));
   const c2 = api.hiCSV(api.hiLoad()).split('\n'), r2 = i => { const f = []; let cur = '', q = false; const s = c2[i]; for (let j = 0; j < s.length; j++) { const c = s[j]; if (q) { if (c === '"') { if (s[j + 1] === '"') { cur += '"'; j++; } else q = false; } else cur += c; } else if (c === ',') { f.push(cur); cur = ''; } else if (c === '"') q = true; else cur += c; } f.push(cur); return f; };
-  const k2 = c2.length - 3, v2 = (i, nme) => r2(i)[head.indexOf(nme)];
-  ok(c2.length === csv.length + 3, T + 'two practice rows and one pick for the new record');
-  same(T + 'practice rows, then the pick; version, prompt and goal time on each', [k2, k2 + 1, k2 + 2].map(i => [v2(i, 'row'), v2(i, 'i'), v2(i, 'chosen'), v2(i, 'type'), v2(i, 'hi_version'), v2(i, 'sel'), v2(i, 'prompt'), v2(i, 'goal_ms'), v2(i, 'after_pause')]),
-    [['practice', '1', 'river', 'syes', '2', '2', 'pos', '5400', ''], ['practice', '2', 'bread', 'syes', '2', '2', 'pos', '5400', '1'], ['pick', '1', 'a', 'syes', '2', '2', 'pos', '5400', '']]);
+  const k2 = c2.length - 4, v2 = (i, nme) => r2(i)[head.indexOf(nme)];
+  ok(c2.length === csv.length + 4, T + 'two practice rows, one pick and one stray press for the new record');
+  same(T + 'practice rows, then the pick; version, prompt and goal time on each', [k2, k2 + 1, k2 + 2].map(i => [v2(i, 'row'), v2(i, 'i'), v2(i, 'chosen'), v2(i, 'type'), v2(i, 'hi_version'), v2(i, 'sel'), v2(i, 'prompt'), v2(i, 'goal_ms'), v2(i, 'after_pause'), v2(i, 'practice')]),
+    [['practice', '1', 'river', 'syes', '2', '2', 'pos', '5400', '', '1'], ['practice', '2', 'bread', 'syes', '2', '2', 'pos', '5400', '1', '1'], ['pick', '1', 'a', 'syes', '2', '2', 'pos', '5400', '', '']]);
+  same(T + 'a stray press during the practice pairs is marked practice', [v2(k2 + 3, 'row'), v2(k2 + 3, 'kind'), v2(k2 + 3, 'practice')], ['stray', 'o', '1']);
   ok(c2.every((l, i) => r2(i).length === head.length), T + 'every row as long as the header, with the new record too');
   same(T + 'the order shown never sees practice picks', api.hiOrder(rec2), api.hiOrder(Object.assign({}, rec2, { practice: [] })));
 }
